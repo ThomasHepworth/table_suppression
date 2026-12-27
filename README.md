@@ -2,7 +2,9 @@
 
 Hide small counts in a statistical table and check whether readers could work them out from the totals.
 
-[Download the interactive example](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.html) and open it in a browser. Use **Play** or step through the decisions yourself. It works offline.
+![Hiding three small counts still leaves Central’s missing count easy to calculate (15 − 9 − 4 = 2). Hiding three more cells lets all six counts vary while the totals stay the same.](examples/suppression.gif)
+
+[Download the interactive walkthrough](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.html) and open it in a browser to pause, go back or step through each decision.
 
 ## Why use this library?
 

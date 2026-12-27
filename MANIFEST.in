@@ -1,4 +1,4 @@
 include LICENSE README.md
 recursive-include engine *.rs
 recursive-include tests *.py *.rs
-recursive-include examples *.html
+recursive-include examples *.html *.gif
