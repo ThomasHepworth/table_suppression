@@ -2,7 +2,7 @@
 
 Hide small counts in a statistical table and check whether readers could work them out from the totals.
 
-![Hiding three small counts still leaves Central’s missing count easy to calculate (15 − 9 − 4 = 2). Hiding three more cells lets all six counts vary while the totals stay the same.](examples/suppression.gif)
+![With one count hidden in Central, 15 − 9 − 4 reveals the 2. After a second count is hidden in each row, Central could be 2 + 9 + 4 or 1 + 10 + 4. Both total 15.](examples/suppression.gif)
 
 [Download the interactive walkthrough](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.html) and open it in a browser to pause, go back or step through each decision.
 
