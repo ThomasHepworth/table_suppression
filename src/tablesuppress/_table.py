@@ -5,6 +5,7 @@ from numbers import Integral
 from types import MappingProxyType
 import warnings
 
+from ._adapters import _Input, _backend, _render
 from ._native import SearchLimitReached, UnsafeTable, _mask
 
 _UNSET = object()
@@ -56,35 +57,11 @@ class TableSuppression:
                                  known_totals, add_totals, placeholder)
         self._result = None
         self._report = {"status": "not_run"}
-        self._frame = hasattr(table, "itertuples") and hasattr(table, "columns")
-        if self._frame:
-            import pandas as pd
-            if not isinstance(table, pd.DataFrame):
-                raise TypeError("Expected a pandas DataFrame")
-            if (not table.columns.is_unique or not table.index.is_unique
-                    or table.columns.nlevels != 1 or table.index.nlevels != 1):
-                raise ValueError("Use unique, single-level labels")
-            self._original = table.copy(deep=True)
-            labels = tuple(table.columns)
-            records = self._original.itertuples(index=False, name=None)
-            self._index = table.index.copy(deep=True)
-        else:
-            if isinstance(table, (str, bytes, dict)):
-                raise TypeError("Expected a rectangular sequence of rows")
-            self._original = deepcopy([list(row) for row in table])
-            labels = tuple(range(len(self._original[0]))) if self._original else ()
-            records = self._original
-        if isinstance(count_columns, (str, bytes)):
-            raise ValueError("Supply a sequence of count columns")
-        self._columns = labels if count_columns is None else tuple(count_columns)
-        if not self._columns or len(set(self._columns)) != len(self._columns):
-            raise ValueError("Count columns must be nonempty and unique")
-        positions = {label: i for i, label in enumerate(labels)}
-        if any(k not in positions for k in self._columns):
-            raise ValueError("Unknown count column")
-        indices = [positions[k] for k in self._columns]
-        if not len(self._original) or len(self._original)*len(indices) > 1_000_000:
-            raise ValueError("Expected 1 to 1,000,000 selected cells")
+        self._source = _Input(table, count_columns)
+        self._columns = self._source.columns
+        labels = self._source.labels
+        indices = self._source.positions
+        records = self._source.records()
         rows = []
         for row in records:
             if len(row) != len(labels):
@@ -96,14 +73,14 @@ class TableSuppression:
     @property
     def table(self):
         """Copy of the original, including unselected fields."""
-        return deepcopy(self._original)
+        return self._source.original()
 
     @property
     def suppressed(self):
         """Copy of the latest full result, if available."""
         if self._result is None:
             raise NoVerifiedResult("Run full suppression successfully first")
-        return deepcopy(self._result)
+        return _render(*self._result)
 
     @property
     def shape(self):
@@ -125,24 +102,18 @@ class TableSuppression:
     def __repr__(self):
         r, c = self.shape
         header = f"TableSuppression · PRIVATE ORIGINAL · {r} × {c}"
-        if self._frame:
-            body = self._original.to_string(max_rows=8, max_cols=8, max_colwidth=28)
-        else:
-            lines = [[str(x)[:28] for x in row[:8]] for row in self._original[:8]]
-            widths = [max(map(len, col)) for col in zip(*lines)]
-            body = "\n".join("  ".join(v.rjust(w) for v, w in zip(row, widths))
-                             + ("  …" if c > 8 else "") for row in lines)
-            if r > 8:
-                body += "\n…"
-        return header + "\n" + body
+        return header + "\n" + self._source.display()
 
     def _repr_html_(self):
         return "<pre>" + escape(repr(self)) + "</pre>"
 
     def suppress(self, *, suppression="full", threshold=_UNSET,
                  suppress_zero=_UNSET, min_values=_UNSET, known_totals=_UNSET,
-                 add_totals=_UNSET, placeholder=_UNSET):
+                 add_totals=_UNSET, placeholder=_UNSET, output="same"):
         """Return a fresh table. Overrides apply to this call only.
+
+        output defaults to the input format. Choose "list", "pandas",
+        "polars" or "duckdb" to change it.
 
         suppression="primary" returns an unverified preview. A full call
         raises UnsafeTable if the engine cannot certify the result.
@@ -162,16 +133,15 @@ class TableSuppression:
                           PrimaryOnlyWarning, stacklevel=2)
         add = _AXES[opts["add_totals"]]
         axes = add | _AXES[opts["known_totals"]]
-        if self._frame and ((add & 1 and "Total" in self._columns)
-                            or (add & 2 and "Total" in self._index)):
-            raise ValueError("A generated total would duplicate a label")
+        backend = _backend(output, self._source.kind)
+        names, index = self._source.output_labels(backend, add)
         rows = [list(row) for row in self._rows]
         if add & 1:
             for row in rows:
                 row.append(sum(row))
         if add & 2:
             rows.append([sum(col) for col in zip(*rows)])
-        self._report.update(policy=opts, suppression=suppression)
+        self._report.update(policy=opts, suppression=suppression, output=backend)
         try:
             if not preview:
                 for i, row in enumerate(rows):
@@ -195,17 +165,10 @@ class TableSuppression:
         text = isinstance(marker, str)
         if text:
             rows = [[str(x) for x in row] for row in rows]
-        result = rows
-        if self._frame:
-            import pandas as pd
-            index = self._index.copy(deep=True)
-            if add & 2:
-                index = index.insert(len(index), "Total")
-            columns = list(self._columns) + (["Total"] if add & 1 else [])
-            result = pd.DataFrame(rows, index=index, columns=columns,
-                                  dtype="string" if text else "Int64")
+        public = (rows, backend, names, index, text)
+        result = _render(*public)
         self._report.update(status="preview" if preview else "verified",
                             hidden_cells=sum(mask))
         if not preview:
-            self._result = deepcopy(result)
+            self._result = public
         return result

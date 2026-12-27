@@ -17,6 +17,8 @@ classifiers = [
 
 [project.optional-dependencies]
 pandas = ["pandas>=2"]
+polars = ["polars>=1.31"]
+duckdb = ["duckdb>=1.4.4"]
 
 [project.urls]
 Repository = "https://github.com/ThomasHepworth/table_suppression"

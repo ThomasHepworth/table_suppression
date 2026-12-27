@@ -10,7 +10,7 @@ Hide small counts in a statistical table and check whether readers could work th
 
 - **Keep more of the table.** Hide as few cells as possible. When two options hide the same number, choose the smaller sum.
 - **Check the whole table.** A reader can combine several rows and columns to recover a missing count.
-- **Use your own tools.** Pass in a list of rows or a pandas DataFrame and get the same kind of object back.
+- **Use your own tools.** Work with Python lists, pandas, Polars or DuckDB. Keep the input format or choose another for the result.
 
 ## What does TableSuppress do?
 
@@ -30,7 +30,7 @@ cd table_suppression
 python -m pip install .
 ```
 
-For pandas support use `python -m pip install ".[pandas]"`.
+Lists work with the base install. Install only the extras you need, for example `python -m pip install ".[duckdb,polars]"` or `python -m pip install ".[pandas]"`.
 
 ## Inputs
 
@@ -65,7 +65,7 @@ public = table.suppress(placeholder="[c]")
 
 Here `[c]` means confidential. Each row needs at least two gaps. The six hidden counts add up to 23. Hiding seven cells could lower the sum to 21, but would remove one more figure.
 
-By default the result uses `None` or pandas nullable integers. A negative integer such as `-1` keeps the output numeric. A string marker turns all counts and totals into strings.
+By default hidden counts are missing values (`None`, `<NA>` or null). A negative integer such as `-1` keeps the output numeric. A string marker turns all counts and totals into strings.
 
 ```python
 # Private preview only. A reader may still recover the small counts.
@@ -77,15 +77,35 @@ public = table.suppress()
 
 `table.table` returns a copy of the original. **Displaying the object shows private data.** Keep previews and `table.report` out of shared logs. See the [Python API and limits](API.md) for selection, verification and refusals.
 
+## Choose the output format
+
+By default, `suppress()` returns the same kind of table you put in. Set `output` for one call to get a different format.
+
+```python
+import duckdb
+from tablesuppress import TableSuppression
+
+counts = duckdb.sql("""
+    SELECT a, b, c FROM (VALUES
+        (1, 5, 1, 25), (2, 2, 9, 4), (3, 1, 5, 3)
+    ) AS t(id, a, b, c) ORDER BY id
+""")
+table = TableSuppression(counts)
+public = table.suppress()                 # DuckDB relation
+frame = table.suppress(output="polars")   # Polars DataFrame
+```
+
+You can also request `output="pandas"` or `output="list"`. Use `count_columns` to select counts in order. Unselected columns stay private. A pandas index is kept only for pandas output.
+
 ## Development
 
 From the checkout, install the package and run both test suites.
 
 ```sh
-python -m pip install ".[pandas]"
+python -m pip install ".[pandas,polars,duckdb]"
 python -m unittest discover -s tests
 rustc --edition 2021 -O --test engine/lib.rs -o engine_tests
 ./engine_tests --nocapture
 ```
 
-The Rust tests compare the engine with an independent search over small tables. The Python tests exercise the installed package and the example.
+The Rust tests compare the engine with an independent search over small tables. The Python tests cover all input and output formats. [Shared test cases](tests/suppression_cases.json) give the expected results and refusals for other language bindings.
