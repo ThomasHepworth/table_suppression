@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How TableSuppress chooses what to hide</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132f34;--dark:#0c5047;--line:#d5e0da}
+body{margin:0;background:#f3f5ef;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:6vh auto;padding:0 28px}
+header,footer,.buttons,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{margin-bottom:24px;font-size:21px;letter-spacing:-.6px;font-weight:750}
+header span{display:flex;align-items:center;gap:11px}
+small,.legend{color:#536965;font-size:13px;font-weight:500;letter-spacing:0}
+article{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:white;box-shadow:0 16px 40px #15383209}
+.scene{display:grid;grid-template-columns:54% 46%}
+section,aside{min-width:0;padding:32px;display:flex;flex-direction:column;justify-content:center}
+aside{background:#fafbf6;border-left:1px solid var(--line);min-height:380px}
+h1{font:normal 37px/1.08 Georgia,serif;letter-spacing:-1px;margin:12px 0}
+p{margin:4px 0;color:#415754}
+#phase,caption{color:var(--dark);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:750}
+caption{text-align:left;margin:0 0 12px 6px}
+#math{margin-top:22px;font-size:21px;font-weight:650;color:var(--dark);font-variant-numeric:tabular-nums;border-left:3px solid #288a73;padding-left:14px}
+table{width:100%;table-layout:fixed;border-spacing:6px;text-align:center;font-variant-numeric:tabular-nums}
+td,th{border-radius:9px}
+th{font-size:14px;color:#47625e;height:36px}
+th:first-child{text-align:left;width:74px}
+td{background:#eef2ee;font-size:25px;font-weight:650;height:63px;border:2px solid transparent;transition:background .4s,color .4s}
+.hidden{color:white;background:var(--dark)}
+.focus{box-shadow:inset 0 0 0 2px #ba620a;background:#fff0cc;color:#723d04}
+.hidden.focus{background:var(--dark);color:white;box-shadow:inset 0 0 0 3px #ffbe6d}
+.legend{justify-content:center;margin:16px auto 0;gap:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-left:8px}
+footer{padding:20px 28px 24px;border-top:1px solid var(--line)}
+#steps{display:flex;gap:6px;width:100%;margin-bottom:5px}
+button{font:600 14px system-ui;background:white;color:var(--ink);border:1px solid #becfc9;border-radius:9px;cursor:pointer;padding:10px 15px}
+button:hover{background:#e5f1e9}button:disabled{opacity:.38;cursor:default}
+button:focus-visible{outline:3px solid #e8a134;outline-offset:2px}
+#play{background:var(--dark);color:white;min-width:102px}
+#steps button{border:0;padding:9px 0;flex:1;background:transparent}
+#steps button:after{content:"";display:block;height:5px;background:#e2eae5;border-radius:4px}
+#steps .past:after{background:#7fb8a3}
+#steps [aria-current=step]:after{background:var(--dark)}
+.note{margin:16px 4px}
+@media(max-width:760px){
+main{padding:0 12px;margin:16px auto}header{margin:0 4px 12px}.scene{display:block}
+section,aside{padding:16px}aside{min-height:214px;border:0;border-top:1px solid var(--line)}
+h1{font-size:28px;margin:6px 0}#math{margin-top:12px;font-size:18px}
+td{height:44px;font-size:20px}th{height:24px;font-size:12px}th:first-child{width:50px}
+table{border-spacing:4px}.legend{margin-top:6px}footer{padding:10px 14px 16px}
+button{padding:9px 10px}#play{min-width:72px}.buttons{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){td{transition:none}}
+</style>
+<main>
+<header><span><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="#0c5047" d="M0 0h30v12H0zM0 17h12v13H0z"/><path fill="#d68839" d="M17 17h13v13H17z"/></svg>TableSuppress</span><small>Worked example · Synthetic counts</small></header>
+<article>
+<div class="scene">
+<section>
+<table id="grid" aria-label="Counts and published totals"></table>
+<div class="legend"><i class="hidden"></i> Confidential <i class="focus"></i> In focus</div>
+</section>
+<aside aria-live="polite">
+<div id="phase"></div><h1 id="title"></h1><p id="text"></p><div id="math"></div>
+</aside>
+</div>
+<footer>
+<div id="steps" aria-label="Choose a step"></div>
+<div class="buttons"><button id="play">Play</button><button id="back">Back</button><button id="next">Next</button></div>
+<small id="counter"></small>
+<div class="buttons"><button id="reset">Restart</button>
+<select id="speed" aria-label="Time per step"><option value="4">4 seconds</option><option value="7" selected>7 seconds</option><option value="12">12 seconds</option></select></div>
+</footer>
+</article>
+<p class="note"><small>Use the left and right arrow keys to move between steps. The examples explain the decision. No live data is processed.</small></p>
+</main>
+<script>
+const original = [5,1,25, 2,9,4, 1,5,3];
+const primary = [1,3,6], six = [0,1,3,4,6,7];
+const frames = [
+  ['Input','What needs hiding?','The row and column totals are public. Our rule protects counts of two or fewer. Start with the three highlighted cells.','1 + 2 + 1 = 4',[],primary],
+  ['Primary suppression','Hide the small counts','One count is missing from each row. Can a reader still work out the missing count in Central?','Central total = 15',primary,[3]],
+  ['Subtraction','The total gives it away','Subtract the two visible counts in Central. The same trick works in North and South.','15 − 9 − 4 = 2',primary,[3,4,5]],
+  ['Lower bound','Each row needs another gap','A second gap is necessary in every row. That gives us a lower bound. We still need to check the columns.','3 rows × 2 gaps = 6 cells',primary,[1,3,6]],
+  ['Candidate 1','Hide three more counts','Hide the 5 in North, the 9 in Central and the 5 in South. This leaves two gaps per row and three per affected column.','6 cells · sum 23',six,[0,4,7]],
+  ['Candidate 2','Can we reduce the sum?','Show the 9 and hide the 4 and 3 in C instead. This reduces the sum but costs an extra cell.','23 − 9 + 4 + 3 = 21',[0,1,3,5,6,7,8],[4,5,8]],
+  ['Decision','Keep six cells hidden','We minimise the number of gaps first. Among six-cell patterns that pass the checks, this one has the smallest hidden sum.','6 cells beat 7',six,[]],
+  ['Verification','Could these be the counts?','Compare this possible input with the original. Four counts have changed, but all totals and all published values stay the same.','North still totals 31',[],[0,1,3,4],[6,0,25, 1,10,4, 1,5,3]],
+  ['Verification','Check the remaining gaps','Here the two hidden South counts also change. The package gives the same public table for all three inputs. Every gap has at least two possible values.','South still totals 9',[],[0,1,6,7],[4,2,25, 2,9,4, 2,4,3]],
+  ['Result','The published table','Every hidden count uses the same symbol. The reader sees the totals and column C. This check covers the declared information in this table.','[c] means confidential',six,[]]
+];
+const el = id => document.getElementById(id);
+let step=0, timer=null;
+const sum = xs => xs.reduce((x,y)=>x+y,0);
+function draw(){
+  const [phase,title,text,math,hidden,focus,x=original]=frames[step];
+  for(const [id,value] of Object.entries({phase,title,text,math})) el(id).textContent=value;
+  const caption=step===0?'Original counts':step===frames.length-1?'Public result':x!==original?'Possible input':'Private working';
+  let html='<caption>'+caption+'</caption><tr><th>Area</th><th>A</th><th>B</th><th>C</th><th>Total</th></tr>';
+  for(let i=0;i<3;i++){
+    html+='<tr><th scope="row">'+['North','Central','South'][i]+'</th>';
+    for(let j=0;j<3;j++){
+      const k=3*i+j, gap=hidden.includes(k);
+      html+='<td class="'+(gap?'hidden ':'')+(focus.includes(k)?'focus':'')+'">'+(gap?'[c]':x[k])+'</td>';
+    }
+    html+='<th>'+sum(x.slice(i*3,i*3+3))+'</th></tr>';
+  }
+  el('grid').innerHTML = html+'<tr><th>Total</th>'+[0,1,2].map(j=>'<th>'+sum([x[j],x[j+3],x[j+6]])+'</th>').join('')+'<th>'+sum(x)+'</th></tr>';
+  el('counter').textContent='Step '+(step+1)+' of '+frames.length;
+  el('back').disabled=step===0;
+  el('next').disabled=step===frames.length-1;
+  [...el('steps').children].forEach((b,i)=>{
+    b.classList.toggle('past',i<step);
+    b.setAttribute('aria-current',i===step?'step':'false');
+  });
+  if(el('next').disabled) stop();
+}
+function stop(){ clearInterval(timer);timer=null;el('play').textContent='Play'; }
+function go(i){stop();step=Math.min(frames.length-1,Math.max(0,i));draw()}
+function play(){
+  if(timer){stop();return}
+  if(step===frames.length-1)go(0);
+  el('play').textContent='Pause';
+  timer=setInterval(()=>{step++;draw()},Number(el('speed').value)*1000);
+}
+frames.forEach((f,i)=>{
+  const b=document.createElement('button');
+  b.title=(i+1)+' · '+f[1]; b.setAttribute('aria-label',b.title);
+  b.onclick=()=>go(i);el('steps').append(b);
+});
+el('play').onclick=play;
+el('next').onclick=()=>go(step+1);
+el('back').onclick=()=>go(step-1);
+el('reset').onclick=()=>go(0);
+el('speed').onchange=()=>{if(timer){stop();play()}};
+document.onkeydown=e=>{
+  if(e.target.tagName==='SELECT')return;
+  if(e.key==='ArrowLeft')go(step-1);
+  if(e.key==='ArrowRight')go(step+1);
+};
+draw();
+</script>
+</html>

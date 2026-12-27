@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tablesuppress"
+version = "0.1.0a1"
+description = "Suppress small counts in statistical tables"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+]
+
+[project.optional-dependencies]
+pandas = ["pandas>=2"]
+
+[project.urls]
+Repository = "https://github.com/ThomasHepworth/table_suppression"
+
+[tool.setuptools.packages.find]
+where = ["src"]
