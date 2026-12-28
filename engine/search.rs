@@ -48,18 +48,18 @@ impl Search<'_> {
         }
         // One cell can cover both a row and a column with a single gap.
         let extra = need[0].max(need[1]);
-        if let Some((n, sum, _)) = &self.best {
-            if m.len() + extra > *n {
+        if let Some(best) = &self.best {
+            if m.len() + extra > best.0 {
                 return Ok(());
             }
-            if m.len() + extra == *n
-                && m.iter()
-                    .chain(rest.iter().take(extra))
-                    .map(|&k| self.x[k])
-                    .sum::<i64>()
-                    > *sum
-            {
-                return Ok(());
+            if m.len() + extra == best.0 {
+                // rest stays sorted by (count, position). Even ignoring the
+                // margins, no completion this short can beat this prefix
+                // on sum, or on row-major order when the sums tie.
+                let optimistic: Mask = m.iter().chain(rest.iter().take(extra)).copied().collect();
+                if rank(self.x, &optimistic) >= *best {
+                    return Ok(());
+                }
             }
         }
         if choices.is_none() {

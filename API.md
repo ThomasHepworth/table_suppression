@@ -69,7 +69,11 @@ A preview or a failed suppression clears the previous result. Reading an unavail
 
 For tables with known totals and sensitive cells, this initial build supports up to 64 body cells. It will not silently switch to an approximate solution. The general input limit is one million selected cells. Public margins with no sensitive counts need no complementary search.
 
-The engine orders patterns by hidden cell count, hidden sum and then original row-major positions. It uses integer flow to test feasible changes. It checks alternative inputs against the same selection rule, excluding inputs that would have produced an earlier verified pattern. A failed pattern can lead to another of the same size or a larger one. The search can be exponential. Limits include 64 candidates per selection, a million work units per planning or verification call, a bounded cache and a recursion cap.
+The engine orders patterns by hidden cell count, hidden sum and then original row-major positions. It uses integer flow to test feasible changes. It checks alternative inputs against the same selection rule, excluding inputs that would have produced an earlier verified pattern. A failed pattern can lead to another of the same size or a larger one.
+
+For the first candidate, the engine can use spare planning time to check a set of alternative tables directly. Each must preserve every declared total, vary every hidden count and choose the same pattern first. If this cannot establish enough alternatives, the engine runs the full check with its original budget.
+
+The search can be exponential. Limits include 64 candidates per selection, a million work units per planning or full verification call, a bounded cache and a recursion cap.
 
 Handle `UnsafeTable` by withholding the result. Its subtype `SearchLimitReached` means the search was inconclusive. Invalid inputs raise `ValueError` or `TypeError`. Do not automatically retry with weaker settings.
 

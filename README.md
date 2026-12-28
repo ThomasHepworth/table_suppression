@@ -108,4 +108,8 @@ rustc --edition 2021 -O --test engine/lib.rs -o engine_tests
 ./engine_tests --nocapture
 ```
 
-The Rust tests compare the engine with an independent search over small tables. The Python tests cover all input and output formats. [Shared test cases](tests/suppression_cases.json) give the expected results and refusals for other language bindings.
+The [Rust grid tests](tests/grids.rs) show each input alongside its expected result. `X` marks a hidden count. The workforce examples use synthetic counts inspired by tables 8a, 14b and 14c of the [December 2025 HMPPS workforce statistics](https://www.gov.uk/government/statistics/hm-prison-probation-service-workforce-quarterly-december-2025).
+
+Run `./engine_tests grids::` for the focused cases or `./engine_tests grids::tertiary` for the inference checks. The full suite also compares the engine with an independent search over small tables.
+
+The Python tests cover all input and output formats. [Shared test cases](tests/suppression_cases.json) give the expected results and refusals for other language bindings.

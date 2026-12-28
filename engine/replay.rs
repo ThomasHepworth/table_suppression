@@ -128,12 +128,82 @@ fn verify(
     cache.insert(key, ok);
     Ok(ok)
 }
+
+// A sufficient proof for the first candidate. Try moving all primary
+// counts together, offset by their neighbours. The opposite corner of a
+// four-cell rectangle moves with the primary. Require exact balance on
+// every public margin, otherwise leave this pattern to general replay.
+fn direct(p: &Policy, x: &[i64], mask: &[usize], work: &mut usize) -> Result<bool> {
+    if mask.is_empty() || !p.zero || p.threshold < p.width {
+        return Ok(false);
+    }
+    let mut touched = vec![false; p.nodes()];
+    for &k in mask {
+        if p.primary(x[k]) {
+            let (a, b) = p.ends(k);
+            touched[a] = true;
+            touched[b] = true;
+        }
+    }
+    let mut balance = vec![0; p.nodes()];
+    let mut steps = Vec::with_capacity(mask.len());
+    let (mut low, mut high) = (-MAX, MAX);
+    for &k in mask {
+        let (a, b) = p.ends(k);
+        let v = x[k];
+        // Preserve both the primary set and the bounds on integer counts.
+        let (sign, lo, hi) = if p.primary(v) {
+            (1, -v, p.threshold - v)
+        } else if touched[a] || touched[b] {
+            (-1, v - MAX, v - p.threshold - 1)
+        } else {
+            (1, p.threshold + 1 - v, MAX - v)
+        };
+        low = low.max(lo);
+        high = high.min(hi);
+        balance[a] += sign;
+        balance[b] += sign;
+        steps.push((k, sign));
+    }
+    if high - low < p.width
+        || balance
+            .iter()
+            .enumerate()
+            .any(|(v, &d)| p.public(v) && d != 0)
+    {
+        return Ok(false);
+    }
+    // The same primary set, directions and interval endpoint produce the
+    // same family from any member. Each gap changes on every step. Verify
+    // that each member really would select this mask as its first choice.
+    let mut y = x.to_vec();
+    for shift in high - p.width..=high {
+        for &(k, sign) in &steps {
+            y[k] = x[k] + sign * shift;
+        }
+        if next(p, &y, None, work)?.2 != mask {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 pub(super) fn exact(p: &Policy, x: &[i64]) -> Result<Mask> {
     let mut after = None;
     for _ in 0..ATTEMPTS {
-        // Fresh budgets per candidate so every witness can reproduce its checks.
-        // Exhaustion always aborts, never skips to a different pattern.
-        let key = next(p, x, after.as_ref(), &mut { WORK })?;
+        let mut planning = WORK;
+        let key = next(p, x, after.as_ref(), &mut planning)?;
+        if after.is_none() && planning >= WORK / 2 {
+            // Give the proof a fixed share of spare planning work. Each
+            // successful witness then also needs at most half the budget
+            // to choose its mask, and can repeat the identical proof.
+            // An inconclusive attempt leaves full verification untouched.
+            match direct(p, x, &key.2, &mut { WORK / 2 }) {
+                Ok(true) => return Ok(key.2),
+                Ok(false) | Err(LIMIT) => {}
+                Err(e) => return Err(e),
+            }
+        }
         if verify(p, x, &key.2, &mut { WORK }, 0, &mut Cache::new())? {
             return Ok(key.2);
         }
