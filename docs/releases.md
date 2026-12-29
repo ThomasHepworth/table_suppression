@@ -28,7 +28,9 @@ Run **Actions → CI → Run workflow** for every suite on demand. Select the wo
 
 ## Build without publishing
 
-Choose **Actions → Release → Run workflow**. The manual run executes the full CI suite and builds the same packages as a release. Download the artifacts from the run. It does not create a tag, upload release assets or contact either registry for publication.
+Edits to the build or release workflows, the R binary builder or the wheel smoke test on `main` also run [Package builds](../.github/workflows/build.yml). These jobs have read-only repository permissions and save artifacts in Actions.
+
+For a manual test choose **Actions → Release → Run workflow**. The manual run executes the full CI suite and builds the same packages as a release. Download the artifacts from the run. It does not create a tag, upload release assets or contact either registry for publication.
 
 | Package | Assets |
 |---|---|
