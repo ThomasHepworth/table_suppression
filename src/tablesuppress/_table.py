@@ -1,11 +1,11 @@
 """User-facing policy, presentation and result state."""
+import warnings
 from copy import deepcopy
 from html import escape
 from numbers import Integral
 from types import MappingProxyType
-import warnings
 
-from ._adapters import _Input, _backend, _render
+from ._adapters import _backend, _Input, _render
 from ._native import SearchLimitReached, UnsafeTable, _mask
 
 _UNSET = object()

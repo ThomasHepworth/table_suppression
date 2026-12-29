@@ -26,3 +26,33 @@ Repository = "https://github.com/ThomasHepworth/table_suppression"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[dependency-groups]
+dev = ["ruff>=0.11", "pytest>=8"]
+release = [
+    "auditwheel>=6.4; sys_platform == 'linux'",
+    "patchelf>=0.17; sys_platform == 'linux'",
+    "packaging>=24",
+    "setuptools>=77",
+    "wheel",
+]
+
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "setup.py" },
+    { file = "engine/*.rs" },
+    { file = "src/tablesuppress/*.py" },
+]
+
+[tool.ruff]
+line-length = 100
+extend-include = [".github/scripts/*.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = ["expensive: longer-running exhaustive or integration tests"]

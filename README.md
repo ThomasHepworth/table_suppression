@@ -144,23 +144,31 @@ You can also request `output="pandas"` or `output="list"`. Use `count_columns` t
 
 ## Development
 
-From the checkout, install the interfaces and run their tests. Install `jsonlite` in R for the shared test cases.
+[CI](.github/workflows/ci.yml) checks the languages affected by each push and pull request. A change to the Rust engine runs every suite and compares the Python and R results.
+
+Use uv for Python development. This installs the locked test dependencies and all optional backends.
 
 ```sh
-R CMD INSTALL .
-R CMD build .
-R CMD check --no-manual tablesuppress_0.1.0.9000.tar.gz
+uv sync --locked --all-extras --no-editable
+uv run ruff check . .github/scripts
+uv run pytest
 ```
+
+For R, install the development dependencies with pak and check the source package.
 
 ```sh
-python -m pip install ".[pandas,polars,duckdb]"
-python -m unittest discover -s tests
-rustc --edition 2021 -O --test engine/lib.rs -o engine_tests
-./engine_tests --nocapture
+Rscript -e 'options(repos = c(getOption("repos"), polars = "https://rpolars.r-universe.dev")); pak::pkg_install(c("deps::.", "lintr"), dependencies = "all")'
+Rscript .github/scripts/lint.R
+R CMD build --no-manual .
+R CMD check --no-manual tablesuppress_*.tar.gz
 ```
 
-The [Rust grid tests](tests/grids.rs) show each input alongside its expected result. `X` marks a hidden count. The workforce examples use synthetic counts inspired by tables 8a, 14b and 14c of the [December 2025 HMPPS workforce statistics](https://www.gov.uk/government/statistics/hm-prison-probation-service-workforce-quarterly-december-2025).
+The [Rust grid tests](tests/grids.rs) show each input and expected result. `X` marks a hidden count. Include the expensive independent search when checking the full engine.
 
-Run `./engine_tests grids::` for the focused cases or `./engine_tests grids::tertiary` for the inference checks. The full suite also compares the engine with an independent search over small tables.
+```sh
+rustfmt --edition 2021 --check engine/lib.rs
+rustc --edition 2021 -D warnings -O --test engine/lib.rs -o engine_tests
+./engine_tests --include-ignored --nocapture
+```
 
-The Python tests cover all input and output formats. [Shared test cases](tests/suppression_cases.json) give the expected results and refusals for both bindings. With both packages installed, run `python tools/check_bindings.py` to compare them directly.
+With both packages installed, run `uv run python tools/check_bindings.py` to compare their outputs and refusals. See [testing and releases](docs/releases.md) for test selection, release builds and registry setup.

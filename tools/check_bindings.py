@@ -3,11 +3,11 @@ import argparse
 import itertools
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
 import warnings
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from tablesuppress import PrimaryOnlyWarning, TableSuppression, UnsafeTable
 

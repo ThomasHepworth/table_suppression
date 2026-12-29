@@ -38,3 +38,5 @@ tablesuppress_*.tar.gz
 /src/*.o
 /src/*.a
 /src/symbols.rds
+/wheelhouse/
+/release/

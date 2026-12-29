@@ -3,8 +3,11 @@ from importlib.util import find_spec
 from itertools import product
 
 from tablesuppress import (
-    TableSuppression, UnsafeTable, SearchLimitReached, NoVerifiedResult,
+    NoVerifiedResult,
     PrimaryOnlyWarning,
+    SearchLimitReached,
+    TableSuppression,
+    UnsafeTable,
 )
 
 DATA = [[5, 1, 25], [2, 9, 4], [1, 5, 3]]

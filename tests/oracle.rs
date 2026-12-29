@@ -21,6 +21,7 @@ fn enough(xs: &Rows, ids: &[usize], mask: &[usize], min: usize) -> bool {
         .all(|&k| ids.iter().map(|&i| xs[i][k]).collect::<BTreeSet<_>>().len() >= min)
 }
 #[test]
+#[ignore = "expensive: enumerate all feasible releases and observer groups"]
 fn observer() {
     let (mut cases, mut masks, mut released) = (0, 0, 0);
     for (r, c, axes, top) in [

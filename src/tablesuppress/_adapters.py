@@ -1,7 +1,7 @@
 """Optional table backends. The native engine only sees integer rows."""
+import sys
 from copy import deepcopy
 from importlib import import_module
-import sys
 
 
 def _is_instance(obj, module, name):

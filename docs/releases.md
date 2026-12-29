@@ -1,0 +1,71 @@
+# Testing and releases
+
+## What runs on a push?
+
+[CI](../.github/workflows/ci.yml) runs on branch pushes and pull requests. It compares the full Git change list, including deletions and both sides of renames. A new branch or an unavailable base commit gets a full run.
+
+| Change | Checks |
+|---|---|
+| Python, Python tests, packaging or `uv.lock` | Ruff and pytest with all optional backends |
+| R, package metadata, help or native R wrapper | lintr, source build, `R CMD check` and R tests |
+| Rust tests alone | rustfmt, warnings as errors and all Rust tests |
+| Shared test cases, binding comparison or both language interfaces | Both binding suites and direct comparison |
+| Shared Rust engine, workflow files or unclassified changes | All of the above |
+| Documentation alone | Routing checks only |
+
+Python and R each compile the engine for their own tests. The installed interfaces call the same Rust entry point. CI uses the locked Python development group in `pyproject.toml` and asks pak to resolve R dependencies from `DESCRIPTION`. Use `uv lock` after changing Python requirements and commit the resulting `uv.lock`.
+
+The slower tests have separate steps. Both steps run whenever their suite is selected.
+
+| Suite | Quick checks | Expensive checks |
+|---|---|---|
+| Python | `uv run pytest -m "not expensive"` | `uv run pytest -m expensive` |
+| Rust | `./engine_tests` | `./engine_tests --ignored` |
+
+Use `@pytest.mark.expensive` for slow Python tests. Reserve Rust's `#[ignore = "expensive: reason"]` for expensive tests. CI runs every ignored test. Follow the [development instructions](../README.md#development) to build the test executable.
+
+Run **Actions → CI → Run workflow** for every suite on demand. Select the workforce option to include the 100-batch [synthetic benchmark](../benchmarks/README.md). Everyday checks use local fixtures, so an unavailable government download cannot block them.
+
+## Build without publishing
+
+Choose **Actions → Release → Run workflow**. The manual run executes the full CI suite and builds the same packages as a release. Download the artifacts from the run. It does not create a tag, upload release assets or contact either registry for publication.
+
+| Package | Assets |
+|---|---|
+| Python | Source archive and five wheels for Linux x64 and ARM64, macOS Intel and Apple Silicon, and Windows x64 |
+| R | Source archive and four binaries for Linux x64, macOS Intel and Apple Silicon, and Windows x64 |
+
+Each wheel contains the Rust shared library loaded through ctypes. It is platform-specific and independent of the CPython extension ABI. The pipeline checks Linux compatibility with auditwheel and tests every wheel on Python 3.10 and 3.14. The R build links the same Rust source into its native library and reinstalls the binary to test it. Match the R version and platform in the filename. For other systems, including Linux systems with incompatible system libraries, use the source archive.
+
+## Publish a GitHub release
+
+1. For a stable release set the same `X.Y.Z` in `pyproject.toml` and `DESCRIPTION`. Update `uv.lock` with `uv lock`. Commit the changes and check the manual build.
+2. Publish a [GitHub release](https://github.com/ThomasHepworth/table_suppression/releases/new) at that commit with tag `vX.Y.Z`. For an alpha, beta or release candidate use the exact Python version, such as `v0.1.0a1`, and tick **Set as a pre-release**. R can keep its development version for a prerelease.
+3. Follow the [Release workflow](../.github/workflows/release.yml). It checks the versions, reruns CI and builds the matrix. After every build passes, it attaches the tested packages and `SHA256SUMS`. This requires GitHub Actions to be allowed to write release assets after publication. Existing assets are never overwritten.
+
+Publishing the release starts the workflow. A tag push or draft alone does not publish packages. A failed build leaves the GitHub release visible. Inspect the failed job before retrying. If assets have already been uploaded, check them before removing or replacing anything.
+
+## Enable PyPI when ready
+
+Publishing is off by default. The publish job uses [Trusted Publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) with short-lived credentials and only runs on stable releases after GitHub assets are attached.
+
+1. Create a GitHub environment named `pypi`. Restrict deployments to release tags and add a reviewer if appropriate.
+2. Configure a [pending publisher](https://pypi.org/manage/account/publishing/) for the first upload or use the existing project's publishing settings. Use these exact values.
+
+| Field | Value |
+|---|---|
+| PyPI project | `tablesuppress` |
+| GitHub owner | `ThomasHepworth` |
+| Repository | `table_suppression` |
+| Workflow filename | `release.yml` |
+| Environment | `pypi` |
+
+3. Under **Settings → Secrets and variables → Actions → Variables**, add the repository variable `PYPI_PUBLISH` with value `true`. No stored PyPI token is needed. Set the variable to `false` to disable publication again.
+
+## Prepare CRAN
+
+The R source archive is `tablesuppress_X.Y.Z.tar.gz` with an underscore. The Python source archive uses a hyphen. Submit only the R source to CRAN.
+
+Before the first submission, replace the GitHub no-reply address in `DESCRIPTION` with a monitored maintainer email, confirm the licence and authors, review optional dependencies and prepare the release notes. Rebuild from the corrected commit. Run `R CMD check --as-cran tablesuppress_X.Y.Z.tar.gz` and review all diagnostics on the intended platforms.
+
+Follow the [CRAN policy](https://cran.r-project.org/web/packages/policies.html) and [submission form](https://cran.r-project.org/submit.html). The maintainer must confirm by email. The workflow leaves this step manual.

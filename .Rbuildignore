@@ -19,3 +19,12 @@
 ^tools/check_bindings\.py$
 ^LICENSE$
 ^R_API\.md$
+^uv\.lock$
+^\.venv$
+^\.ruff_cache$
+^\.pytest_cache$
+^\.lintr$
+^docs$
+^tools$
+^release$
+^wheelhouse$

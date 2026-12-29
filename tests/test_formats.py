@@ -1,12 +1,17 @@
 """The same policy and verified counts must survive every format conversion."""
+import json
+import unittest
 from importlib.util import find_spec
 from itertools import product
-import json
 from pathlib import Path
-import unittest
+
+import pytest
 
 from tablesuppress import (
-    NoVerifiedResult, PrimaryOnlyWarning, TableSuppression, UnsafeTable,
+    NoVerifiedResult,
+    PrimaryOnlyWarning,
+    TableSuppression,
+    UnsafeTable,
 )
 
 DATA = [[5, 1, 25], [2, 9, 4], [1, 5, 3]]
@@ -59,6 +64,7 @@ class Formats(unittest.TestCase):
                 else:
                     self.assertEqual(values(table.suppress(output=dst), dst), case["expected"])
 
+    @pytest.mark.expensive
     def test_all_pairs(self):
         for src in FORMATS:
             table = TableSuppression(source(src))

@@ -1,0 +1,11 @@
+linters: list(
+    lintr::assignment_linter(),
+    lintr::class_equals_linter(),
+    lintr::duplicate_argument_linter(),
+    lintr::equals_na_linter(),
+    lintr::implicit_assignment_linter(),
+    lintr::length_test_linter(),
+    lintr::seq_linter(),
+    lintr::T_and_F_symbol_linter(),
+    lintr::unreachable_code_linter()
+  )
