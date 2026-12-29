@@ -79,8 +79,11 @@ jobs:
           persist-credentials: false
       - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
+          # Match the R series in R-universe's Linux binary repository.
+          # Compiling Polars from source dominates a cold dependency install.
+          r-version: '4.6'
           use-public-rspm: true
-          extra-repositories: https://rpolars.r-universe.dev
+          extra-repositories: https://rpolars.r-universe.dev/bin/linux/resolute-x86_64/4.6
       - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           extra-packages: any::lintr

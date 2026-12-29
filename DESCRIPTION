@@ -13,5 +13,6 @@ URL: https://github.com/ThomasHepworth/table_suppression
 BugReports: https://github.com/ThomasHepworth/table_suppression/issues
 Depends: R (>= 4.1)
 Suggests: jsonlite, bit64, polars, duckplyr
+Additional_repositories: https://rpolars.r-universe.dev
 SystemRequirements: Rust (>= 1.70), GNU make
 NeedsCompilation: yes

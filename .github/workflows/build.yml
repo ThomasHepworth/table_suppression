@@ -10,6 +10,8 @@ on:
       - .github/workflows/release.yml
       - .github/scripts/build-r.R
       - .github/scripts/smoke.py
+      - src/Makevars*
+      - setup.py
 
 permissions:
   contents: read
