@@ -71,3 +71,15 @@ The R source archive is `tablesuppress_X.Y.Z.tar.gz` with an underscore. The Pyt
 Before the first submission, replace the GitHub no-reply address in `DESCRIPTION` with a monitored maintainer email, confirm the licence and authors, review optional dependencies and prepare the release notes. Rebuild from the corrected commit. Run `R CMD check --as-cran tablesuppress_X.Y.Z.tar.gz` and review all diagnostics on the intended platforms.
 
 Follow the [CRAN policy](https://cran.r-project.org/web/packages/policies.html) and [submission form](https://cran.r-project.org/submit.html). The maintainer must confirm by email. The workflow leaves this step manual.
+
+### Review the CRAN notes
+
+The development build produced three notes with `R CMD check --as-cran --no-manual`. Run the full check again on the release source.
+
+- **Incoming feasibility.** Use the stable version and a monitored email address. Check that the optional Polars package is still available from the R-universe URL in `Additional_repositories`. If the note remains, explain this optional backend in the submission comments.
+- **Top-level files.** The `engine/` directory contains the Rust source shared with Python. R needs these files to compile the package. Include that explanation in the submission comments if the note remains.
+- **Future file timestamps.** The check could not verify the system time. Repeat it on a machine with a synchronised clock and check the archive timestamps if this persists.
+
+### Update the R test environment
+
+The Linux CI job pins the R series and uses a matching [R-universe binary repository](https://docs.r-universe.dev/install/binaries.html) for Polars. When updating R, check which Linux binaries R-universe supplies and update both fields in [CI](../.github/workflows/ci.yml) together. The release builds use the current R release on each platform.
