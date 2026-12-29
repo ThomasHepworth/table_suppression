@@ -3,6 +3,7 @@
 import os
 import subprocess
 from pathlib import Path
+from platform import machine
 
 from setuptools import Extension, setup
 from setuptools.command.bdist_wheel import bdist_wheel
@@ -13,6 +14,10 @@ class PlatformWheel(bdist_wheel):
     def get_tag(self):
         # ctypes uses the Rust C ABI. No CPython extension API is involved.
         _, _, platform = super().get_tag()
+        # A universal Python can host either architecture, but rustc
+        # emits only the host slice. Keep setuptools' macOS minimum.
+        if platform.endswith("_universal2"):
+            platform = platform.removesuffix("universal2") + machine()
         return "py3", "none", platform
 
 
