@@ -20,6 +20,12 @@ TableSuppress hides small counts first (primary suppression). It then finds othe
 
 This is an **alpha for single count tables**. It checks only the information you declare. It cannot account for other publications, linked tables or outside knowledge. Review disclosure risk before publishing.
 
+## How large a table can I check?
+
+Table size is only part of the problem. A reader who knows both row and column totals can combine them, which can make even small tables hard to verify. TableSuppress withholds the whole result if it cannot finish the check.
+
+The [workforce benchmark](benchmarks/README.md) shows how often a batch of 20 tables completes, how long it takes and which cases need review.
+
 ## Installation
 
 Building from source requires Python 3.10+, Rust 1.70+ and a linker. The Rust library is bundled in the built wheel.

@@ -25,6 +25,7 @@ fn observer() {
     let (mut cases, mut masks, mut released) = (0, 0, 0);
     for (r, c, axes, top) in [
         (1, 4, 1, 12),
+        (1, 5, 1, 11),
         (4, 1, 2, 12),
         (2, 2, 1, 9),
         (2, 2, 2, 9),
@@ -59,6 +60,11 @@ fn observer() {
             (3, true, 4),
             (1, false, 2),
         ] {
+            // Extra five-cell family covers four twos plus a 3 under
+            // the default policy, including every ordering of the tie.
+            if (r, c) == (1, 5) && (t, z, min) != (2, true, 2) {
+                continue;
+            }
             let p = Policy {
                 rows: r,
                 cols: c,
@@ -101,6 +107,18 @@ fn observer() {
                 }
                 for (i, x) in xs.iter().enumerate() {
                     cases += 1;
+                    // Keep the full-search comparison. Separately exercise
+                    // the production shortcut against the very same oracle.
+                    if axes == 3 {
+                        let mandatory = (0..x.len()).filter(|&j| p.primary(x[j])).collect();
+                        if let Ok(m) = super::large::both(&p, x, mandatory) {
+                            assert_eq!(
+                                Ok(m),
+                                wanted[i],
+                                "joint proof x={x:?} t={t} zero={z} min={min}"
+                            );
+                        }
+                    }
                     let actual = exact(&p, x);
                     assert_eq!(
                         actual, wanted[i],

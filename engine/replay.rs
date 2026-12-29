@@ -91,10 +91,22 @@ fn verify(
     depth: usize,
     cache: &mut Cache,
 ) -> Result<bool> {
+    if let Some(ok) = super::large::line_proof(p, x, mask) {
+        return Ok(ok);
+    }
     if mask.is_empty() {
         return Ok(true);
     }
-    if depth > if x.len() <= 9 { 40 } else { 8 } {
+    // With just one equation, ties can lead through a long sequence of
+    // cheaper partners. Keep the same total work budget for the sequence.
+    let max_depth = if x.len() <= 9 {
+        40
+    } else if (p.axes == 1 && p.rows == 1) || (p.axes == 2 && p.cols == 1) {
+        16
+    } else {
+        8
+    };
+    if depth > max_depth {
         return Err(LIMIT);
     }
     let mut public = x.to_vec();

@@ -13,7 +13,7 @@ TableSuppression(
 )
 ```
 
-The constructor copies the input. Supply a non-empty rectangular sequence of rows, a pandas or Polars DataFrame, or a DuckDB relation. Counts must be whole numbers from 0 to 2,147,483,647. Missing counts, existing redactions and fractional counts are unsupported. Exclude subtotals, percentages and overlapping periods. The library cannot detect these from the numbers alone.
+The constructor copies the input. Supply a non-empty rectangular sequence of rows, a pandas or Polars DataFrame, or a DuckDB relation. Counts must be whole numbers from 0 to 2,147,483,647. Missing counts, existing redactions and fractional counts are unsupported. Exclude subtotals and percentages. Never sum overlapping periods. The library cannot detect these from the numbers alone.
 
 For pandas, use a unique, single-level index containing only public labels. Select fields by name with `count_columns`. For lists, use zero-based positions. The selection defines the entire table and its totals. Unselected columns are excluded from the output. Account for any related information published elsewhere separately.
 
@@ -67,13 +67,19 @@ A preview or a failed suppression clears the previous result. Reading an unavail
 
 ## Limits
 
-For tables with known totals and sensitive cells, this initial build supports up to 64 body cells. It will not silently switch to an approximate solution. The general input limit is one million selected cells. Public margins with no sensitive counts need no complementary search.
+The input limit is one million selected cells. Whether the engine can verify a release depends on the counts and known totals. A table with no primary cells needs no complementary search.
+
+- With row totals alone, a table above 64 cells is treated as independent rows. Column totals alone work the same way down each column. A line with up to 64 cells can use the full search. A longer line needs a direct proof that each primary can vary enough while keeping the same hidden sum and all gaps primary.
+- With both totals known, the engine always checks the grid jointly. It first looks for rows or columns with one primary or a hidden sum of zero. Each needs another gap. It tries the cheapest combination that could attain the resulting lower bound and checks that enough alternative inputs would choose the same gaps. This proof has a separate limit on graph size and repeated flow checks.
+- If that joint proof fails, grids of up to 64 cells can use the full search. Larger grids raise `SearchLimitReached`. No partial grid is returned.
+
+For example, if a column has three hidden counts totalling 4, the splits (2, 1, 1), (1, 2, 1) and (1, 1, 2) keep all three counts within the default primary rule. This proves two possible values per gap if only that column total is known. Row totals could rule out those splits.
 
 The engine orders patterns by hidden cell count, hidden sum and then original row-major positions. It uses integer flow to test feasible changes. It checks alternative inputs against the same selection rule, excluding inputs that would have produced an earlier verified pattern. A failed pattern can lead to another of the same size or a larger one.
 
 For the first candidate, the engine can use spare planning time to check a set of alternative tables directly. Each must preserve every declared total, vary every hidden count and choose the same pattern first. If this cannot establish enough alternatives, the engine runs the full check with its original budget.
 
-The search can be exponential. Limits include 64 candidates per selection, a million work units per planning or full verification call, a bounded cache and a recursion cap.
+The full search can be exponential. The limits count operations and levels of recursion. There is no elapsed-time cutoff. They include 64 candidates per selection, a million work units per planning or full verification call, a bounded cache and a recursion cap.
 
 Handle `UnsafeTable` by withholding the result. Its subtype `SearchLimitReached` means the search was inconclusive. Invalid inputs raise `ValueError` or `TypeError`. Do not automatically retry with weaker settings.
 

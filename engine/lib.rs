@@ -46,6 +46,7 @@ impl Policy {
     }
 }
 mod flow;
+mod large;
 mod search;
 use search::next;
 mod replay;
@@ -65,8 +66,13 @@ fn suppress(p: &Policy, x: &[i64], preview: bool) -> Result<Mask> {
             Err(UNSAFE)
         };
     }
-    if x.len() > 64 {
-        return Err(LIMIT);
+    if p.axes == 3 {
+        match large::both(p, x, primary) {
+            Err(LIMIT) if x.len() <= 64 => {}
+            result => return result,
+        }
+    } else if x.len() > 64 {
+        return large::lines(p, x);
     }
     exact(p, x)
 }

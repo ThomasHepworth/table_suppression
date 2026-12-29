@@ -81,6 +81,27 @@ class Tables(unittest.TestCase):
         self.assertEqual(t.table,DATA)
         self.assertEqual(t.suppressed,PUBLIC)
 
+    def test_large_grid_releases_only_verified_results(self):
+        # A balanced 2x2 change gives each hidden 1 three values (0, 1, 2).
+        t = TableSuppression([[1]*9]*8)
+        self.assertEqual(t.suppress(), [[None]*9]*8)
+        self.assertEqual(t.suppress(min_values=3), [[None]*9]*8)
+        with self.assertRaises(SearchLimitReached):
+            t.suppress(min_values=4)
+        self.assertEqual(t.report["status"], "limit")
+        with self.assertRaises(NoVerifiedResult):
+            _ = t.suppressed
+
+    def test_large_grid_with_both_axes_cannot_be_split(self):
+        grid = [[14]*9 for _ in range(8)]
+        grid[0][:2] = [1, 2]
+        t = TableSuppression(grid, known_totals="row")
+        self.assertEqual(t.suppress()[0], [None, None] + [14]*7)
+        with self.assertRaises(SearchLimitReached):
+            t.suppress(add_totals="column")
+        with self.assertRaises(NoVerifiedResult):
+            _ = t.suppressed
+
     def test_errors(self):
         for a in [[],[[]],[[True]],[[1.5]],[[None]],[[-1]],[[2**31]],[[1],[1,2]]]:
             with self.assertRaises(ValueError):
@@ -90,8 +111,6 @@ class Tables(unittest.TestCase):
                      dict(min_values=1),dict(known_totals="bad")]:
             with self.assertRaises(ValueError):
                 t.suppress(**args)
-        with self.assertRaises(SearchLimitReached):
-            TableSuppression([[1]*9]*8).suppress()
         with self.assertRaises(UnsafeTable):
             TableSuppression([[1]]).suppress()
         with self.assertRaises(UnsafeTable):

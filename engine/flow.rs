@@ -3,6 +3,7 @@ use super::{BTreeMap, Policy, VecDeque, MAX};
 pub(super) struct Network<'a> {
     p: &'a Policy,
     x: &'a [i64],
+    upper: Option<&'a [i64]>,
     adj: Vec<Vec<(usize, usize, i64)>>,
 }
 impl<'a> Network<'a> {
@@ -13,12 +14,24 @@ impl<'a> Network<'a> {
             adj[a].push((b, k, 1));
             adj[b].push((a, k, -1));
         }
-        Self { p, x, adj }
+        Self {
+            p,
+            x,
+            adj,
+            upper: None,
+        }
     }
-    fn change(&self, k: usize, dir: i64, limit: i64) -> i64 {
+    fn ceiling(&self, k: usize) -> i64 {
+        self.upper.map_or(MAX, |bounds| bounds[k])
+    }
+    fn change(&self, k: usize, dir: i64, limit: i64) -> (i64, BTreeMap<usize, i64>) {
         let (a, b) = self.p.ends(k);
         let (s, t) = if dir == 1 { (b, a) } else { (a, b) };
-        let cap = limit.min(if dir > 0 { MAX - self.x[k] } else { self.x[k] });
+        let cap = limit.min(if dir > 0 {
+            self.ceiling(k) - self.x[k]
+        } else {
+            self.x[k]
+        });
         let mut delta = BTreeMap::<usize, i64>::new();
         let mut sent = 0;
         while sent < cap {
@@ -30,7 +43,11 @@ impl<'a> Network<'a> {
                         continue;
                     }
                     let value = self.x[e] + delta.get(&e).copied().unwrap_or(0);
-                    let room = if sign > 0 { MAX - value } else { value };
+                    let room = if sign > 0 {
+                        self.ceiling(e) - value
+                    } else {
+                        value
+                    };
                     if room > 0 {
                         prev[u] = Some((v, e, sign, room));
                         if u == t {
@@ -59,10 +76,71 @@ impl<'a> Network<'a> {
             }
             sent += amount;
         }
-        sent
+        (sent, delta)
     }
     pub(super) fn varies(&self, k: usize) -> bool {
-        let down = self.change(k, -1, self.p.width);
-        down + self.change(k, 1, self.p.width - down) >= self.p.width
+        let down = self.change(k, -1, self.p.width).0;
+        down + self.change(k, 1, self.p.width - down).0 >= self.p.width
     }
+}
+
+// A set of public bounds under which every assignment selects this mask
+// first. All gaps can be primary. In a row with two gaps and sum < 2(t+1)
+// at least one must be primary. Allow a complementary count too, provided
+// it beats every visible partner in that row (including position ties).
+// Thus any extras are necessary and cheapest in disjoint rows. Never
+// combine expansions from different directions in the same proof.
+pub(super) fn ranges(p: &Policy, x: &[i64], mask: &[usize], by_row: bool) -> bool {
+    let floor = i64::from(!p.zero);
+    let mut upper = vec![p.threshold - floor; x.len()];
+    let mut groups = vec![Vec::new(); if by_row { p.rows } else { p.cols }];
+    for &k in mask {
+        groups[if by_row { k / p.cols } else { k % p.cols }].push(k);
+    }
+    for (i, gaps) in groups.iter().enumerate() {
+        if gaps.len() != 2 || x[gaps[0]] + x[gaps[1]] >= 2 * (p.threshold + 1) {
+            continue;
+        }
+        let (offset, step, len) = if by_row {
+            (i * p.cols, 1, p.cols)
+        } else {
+            (i, p.cols, p.rows)
+        };
+        let (value, pos) = (0..len)
+            .map(|j| offset + j * step)
+            .filter(|k| !gaps.contains(k))
+            .map(|k| (x[k], k))
+            .min()
+            .unwrap_or((MAX, usize::MAX));
+        for &k in gaps {
+            upper[k] = upper[k].max(value - i64::from(k > pos) - floor);
+        }
+    }
+    // Bring each overfull edge within bounds by sending its excess
+    // around cycles. All adjustments preserve the public margins.
+    let mut y = x.to_vec();
+    for &k in mask {
+        y[k] -= floor;
+        if y[k] < 0 {
+            return false;
+        }
+    }
+    for &k in mask {
+        if y[k] > upper[k] {
+            let excess = y[k] - upper[k];
+            let mut net = Network::new(p, &y, mask);
+            net.upper = Some(&upper);
+            let (sent, delta) = net.change(k, -1, excess);
+            if sent != excess {
+                return false;
+            }
+            y[k] -= sent;
+            for (edge, amount) in delta {
+                y[edge] += amount;
+            }
+        }
+    }
+    let mut net = Network::new(p, &y, mask);
+    net.upper = Some(&upper);
+    mask.iter().all(|&k| net.varies(k))
 }
