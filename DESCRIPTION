@@ -1,0 +1,17 @@
+Package: tablesuppress
+Type: Package
+Title: Suppress Small Counts in Statistical Tables
+Version: 0.1.0.9000
+Authors@R: person("Thomas", "Hepworth", role = c("aut", "cre"),
+    email = "45356472+ThomasHepworth@users.noreply.github.com")
+Description: Hide small counts and check what a reader could deduce from
+    the published values, the known totals and the suppression rule.
+    Uses the same Rust engine as the Python package.
+License: MIT + file LICENCE
+Encoding: UTF-8
+URL: https://github.com/ThomasHepworth/table_suppression
+BugReports: https://github.com/ThomasHepworth/table_suppression/issues
+Depends: R (>= 4.1)
+Suggests: jsonlite, bit64, polars, duckplyr
+SystemRequirements: Rust (>= 1.70), GNU make
+NeedsCompilation: yes

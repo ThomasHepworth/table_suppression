@@ -13,7 +13,15 @@ python benchmarks/workforce.py ../tables.ods --batches 100
 python benchmarks/workforce.py ../tables.ods --squares --batches 3
 ```
 
-The script prints every grid in the first batch and every subsequent refusal. To reproduce one batch, pass its seed, for example `--seed 2031`. A seed is a random number generator setting. All runs use the same publication.
+To compare the same grids across R and Python, install both interfaces and the R package `jsonlite`. Then run
+
+```sh
+python tools/check_bindings.py --workforce ../tables.ods --batches 100
+```
+
+This checks each published cell, the number of hidden counts and the status of each call. It also checks that refusals have the same error type in both languages.
+
+The benchmark script prints every grid in the first batch and every subsequent refusal. To reproduce one batch, pass its seed, for example `--seed 2031`. A seed is a random number generator setting. All runs use the same publication.
 
 ## What the grids represent
 

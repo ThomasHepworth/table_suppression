@@ -1,0 +1,4 @@
+# Use the GNU toolchain that matches 64-bit Rtools.
+RUST_TARGET = --target x86_64-pc-windows-gnu
+RUST_SYSTEM_LIBS = -ladvapi32 -lbcrypt -lkernel32 -lntdll -luserenv -lws2_32
+include Makevars

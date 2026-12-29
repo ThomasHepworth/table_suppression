@@ -1,0 +1,16 @@
+# The Python wheel builds this same crate as a shared library.
+RUSTLIB = libtablesuppress_engine.a
+PKG_LIBS = $(RUSTLIB) $(RUST_SYSTEM_LIBS)
+OBJECTS = init.o
+
+all: $(SHLIB)
+
+# Avoid retaining a platform-specific Rust archive in a source checkout.
+.INTERMEDIATE: $(RUSTLIB)
+$(SHLIB): $(RUSTLIB)
+
+$(RUSTLIB): ../engine/lib.rs ../engine/search.rs ../engine/replay.rs ../engine/flow.rs ../engine/large.rs
+	rustc --edition 2021 --crate-name tablesuppress_engine --crate-type staticlib -O -C lto -C codegen-units=1 -C relocation-model=pic $(RUST_TARGET) ../engine/lib.rs -o $@
+
+clean:
+	rm -f $(OBJECTS) $(SHLIB) $(RUSTLIB)

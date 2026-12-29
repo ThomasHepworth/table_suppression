@@ -28,3 +28,13 @@ engine_tests.exe
 # Keep private working data outside source control.
 /data/
 /outputs/
+
+# R package builds and local R sessions
+.Rhistory
+.RData
+.Rproj.user/
+*.Rcheck/
+tablesuppress_*.tar.gz
+/src/*.o
+/src/*.a
+/src/symbols.rds

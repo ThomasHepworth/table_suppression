@@ -1,6 +1,6 @@
 # TableSuppress
 
-Hide small counts in a statistical table and check whether readers could work them out from the totals.
+Hide small counts in a statistical table and check whether readers could work them out from the totals. Use [Python](API.md) or [R](R_API.md). Both use the same Rust engine.
 
 ![With one count hidden in Central, 15 − 9 − 4 reveals the 2. After a second count is hidden in each row, Central could be 2 + 9 + 4 or 1 + 10 + 4. Both total 15.](examples/suppression.gif)
 
@@ -10,7 +10,7 @@ Hide small counts in a statistical table and check whether readers could work th
 
 - **Keep more of the table.** Hide as few cells as possible. When two options hide the same number, choose the smaller sum.
 - **Check the whole table.** A reader can combine several rows and columns to recover a missing count.
-- **Use your own tools.** Work with Python lists, pandas, Polars or DuckDB. Keep the input format or choose another for the result.
+- **Use your own tools.** Work with matrices, data frames, lists, pandas, Polars or DuckDB. Keep the input format or choose another for the result.
 
 ## What does TableSuppress do?
 
@@ -28,7 +28,21 @@ The [workforce benchmark](benchmarks/README.md) shows how often a batch of 20 ta
 
 ## Installation
 
-Building from source requires Python 3.10+, Rust 1.70+ and a linker. The Rust library is bundled in the built wheel.
+Both source builds need Rust 1.70+ and a linker. Install only the language interface you use.
+
+### R
+
+Use R 4.1+ with the usual tools for building R packages. From an R session with `remotes` installed, run
+
+```r
+remotes::install_github("ThomasHepworth/table_suppression")
+```
+
+From a local checkout use `R CMD INSTALL .`. Matrices, data frames and lists work with base R. See the [R guide](R_API.md) for optional backends and Windows setup.
+
+### Python
+
+Use Python 3.10+. The built wheel includes the Rust library.
 
 ```sh
 git clone --branch main https://github.com/ThomasHepworth/table_suppression.git
@@ -40,7 +54,7 @@ Lists work with the base install. Install only the extras you need, for example 
 
 ## Inputs
 
-Supply non-negative integer counts, without totals or subtotals. The default threshold includes 0, 1 and 2. Set `suppress_zero=False` to exclude zero from the primary rule.
+Supply non-negative integer counts, without totals or subtotals. The default threshold includes 0, 1 and 2. To exclude zeros set `suppress_zero = FALSE` in R or `suppress_zero=False` in Python.
 
 - `known_totals` describes totals a reader already knows. It defaults to `"both"`.
 - `add_totals` chooses totals to show. It defaults to `"none"`.
@@ -48,6 +62,23 @@ Supply non-negative integer counts, without totals or subtotals. The default thr
 Both accept `"row"`, `"column"`, `"both"` or `"none"`. A row total goes on the right. A column total goes at the bottom. Added totals are always checked. Only add counts that belong together.
 
 ## Example
+
+### R
+
+```r
+library(tablesuppress)
+
+counts <- data.frame(
+  A = c(5, 2, 1),
+  B = c(1, 9, 5),
+  C = c(25, 4, 3),
+  row.names = c("North", "Central", "South")
+)
+
+public <- suppress_table(counts, add_totals = "both", placeholder = "[c]")
+```
+
+### Python
 
 ```python
 from tablesuppress import TableSuppression
@@ -71,7 +102,13 @@ public = table.suppress(placeholder="[c]")
 
 Here `[c]` means confidential. Each row needs at least two gaps. The six hidden counts add up to 23. Hiding seven cells could lower the sum to 21, but would remove one more figure.
 
-By default hidden counts are missing values (`None`, `<NA>` or null). A negative integer such as `-1` keeps the output numeric. A string marker turns all counts and totals into strings.
+By default hidden counts are missing values (`NA`, `None`, `<NA>` or null). A negative integer such as `-1` keeps the output numeric. A string marker turns all counts and totals into strings.
+
+### Private previews
+
+```r
+preview <- suppress_table(counts, suppression = "primary", threshold = 5)
+```
 
 ```python
 # Private preview only. A reader may still recover the small counts.
@@ -85,7 +122,9 @@ public = table.suppress()
 
 ## Choose the output format
 
-By default, `suppress()` returns the same kind of table you put in. Set `output` for one call to get a different format.
+In R, use `suppress_table(counts, output = "matrix")` to return a matrix. The [R guide](R_API.md) covers reusable policies, private reports and format conversions.
+
+In Python, `suppress()` defaults to the input format. Set `output` for one call to get a different format.
 
 ```python
 import duckdb
@@ -105,7 +144,13 @@ You can also request `output="pandas"` or `output="list"`. Use `count_columns` t
 
 ## Development
 
-From the checkout, install the package and run both test suites.
+From the checkout, install the interfaces and run their tests. Install `jsonlite` in R for the shared test cases.
+
+```sh
+R CMD INSTALL .
+R CMD build .
+R CMD check --no-manual tablesuppress_0.1.0.9000.tar.gz
+```
 
 ```sh
 python -m pip install ".[pandas,polars,duckdb]"
@@ -118,4 +163,4 @@ The [Rust grid tests](tests/grids.rs) show each input alongside its expected res
 
 Run `./engine_tests grids::` for the focused cases or `./engine_tests grids::tertiary` for the inference checks. The full suite also compares the engine with an independent search over small tables.
 
-The Python tests cover all input and output formats. [Shared test cases](tests/suppression_cases.json) give the expected results and refusals for other language bindings.
+The Python tests cover all input and output formats. [Shared test cases](tests/suppression_cases.json) give the expected results and refusals for both bindings. With both packages installed, run `python tools/check_bindings.py` to compare them directly.
