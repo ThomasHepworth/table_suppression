@@ -64,3 +64,9 @@ The separate `--squares` test takes the top left corner of the synthetic 14c gri
 The script checks that primary cells are hidden, visible counts are unchanged and no margin has a single gap or a hidden sum of zero. The [native tests](../tests/large.rs) go further by checking distinct underlying grids against the same public result. The [small-table tests](../tests/oracle.rs) independently enumerate possible releases and their ranking.
 
 A search limit counts work, including how many earlier choices the engine has to check. It is independent of wall-clock time. A limit leaves the whole grid unavailable. Keep that grid for review, check the declared totals and any linked releases, and retain the original protection settings.
+
+## Compare decisions offline
+
+Run `uv run python benchmarks/compare.py` on a checkout. The job summary compares the current package with a frozen run at `fc2809e`. It uses the 17 withheld workforce grids and three square stress cases, each paired with a previously verified control of the same shape and policy. Each record contains the synthetic inputs, block, seed, policy and observed result.
+
+The sample deliberately over-represents difficult cases. A limit is inconclusive. Newly verified cases need independent review. A change to a formerly verified output fails CI pending investigation, even if the number of gaps is unchanged. Use the full workforce run to measure completion rates. Never replace the baseline just to hide a regression.

@@ -1,0 +1,26 @@
+site_name: TableSuppress
+repo_url: https://github.com/ThomasHepworth/table_suppression
+theme:
+  name: material
+  font: false
+  palette:
+    primary: teal
+  features:
+    - content.code.copy
+    - navigation.footer
+plugins:
+  - search
+markdown_extensions:
+  - tables
+  - pymdownx.superfences
+nav:
+  - Get started: index.md
+  - Python: API.md
+  - R: R_API.md
+  - Benchmarks: workforce.md
+  - Design decisions: decisions.md
+  - Roadmap: ROADMAP.md
+  - Contributing: CONTRIBUTING.md
+  - Security: SECURITY.md
+  - Releases: releases.md
+  - Changelog: CHANGELOG.md

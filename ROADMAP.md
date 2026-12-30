@@ -4,8 +4,8 @@
 
 ## 0.1 · Make a release reproducible
 
-- [ ] Let an analyst go from counts to a checked table in one example. Run the README in Python and R. Publish a searchable guide covering the choice of totals, private material, refusals and search limits.
-- [ ] Report changes to suppression decisions, the number of gaps, search limits and runtime in CI. Track test coverage and keep reproducible synthetic cases for every known difficult table.
+- [x] Let an analyst go from counts to a checked table in one example. Run the README in Python and R. Publish a searchable guide covering the choice of totals, private material, refusals and search limits.
+- [x] Report changes to suppression decisions, the number of gaps, search limits and runtime in CI. Track test coverage and keep reproducible synthetic cases for every known difficult table.
 - [ ] Document private disclosure reporting, contributions, design choices and release notes. Build and reinstall the actual wheels and R packages on all advertised platforms.
 
 ### Release decision

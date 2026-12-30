@@ -64,9 +64,14 @@ jobs:
           enable-cache: true
       - run: uv sync --locked --all-extras --no-editable
       - run: uv run --no-sync ruff check . .github/scripts
-      - run: uv run --no-sync pytest -m "not expensive"
+      - run: uv run --no-sync coverage run -m pytest -m "not expensive"
       - name: Expensive Python tests (all format conversions)
-        run: uv run --no-sync pytest -m expensive
+        run: uv run --no-sync coverage run --append -m pytest -m expensive
+      - name: Report branch coverage
+        run: uv run --no-sync coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - run: uv run --no-sync python .github/scripts/readme.py python
+      - name: Expensive comparison against 40 synthetic cases
+        run: uv run --no-sync python benchmarks/compare.py
 
   r:
     needs: changes
@@ -97,6 +102,7 @@ jobs:
           R CMD build --no-manual .
           R CMD check --no-manual tablesuppress_*.tar.gz
           grep -qx 'Status: OK' tablesuppress.Rcheck/00check.log
+          R_LIBS="$PWD/tablesuppress.Rcheck" python3 .github/scripts/readme.py r
       - if: needs.changes.outputs.parity == 'true'
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:

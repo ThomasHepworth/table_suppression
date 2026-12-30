@@ -28,7 +28,15 @@ Repository = "https://github.com/ThomasHepworth/table_suppression"
 where = ["src"]
 
 [dependency-groups]
-dev = ["ruff>=0.11", "pytest>=8"]
+dev = [
+    "ruff>=0.11",
+    "pytest>=8",
+    "coverage>=7.6",
+]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.6,<10",
+]
 release = [
     "auditwheel>=6.4; sys_platform == 'linux'",
     "patchelf>=0.17; sys_platform == 'linux'",
@@ -56,3 +64,7 @@ select = ["E4", "E7", "E9", "F", "I"]
 testpaths = ["tests"]
 addopts = "--strict-markers"
 markers = ["expensive: longer-running exhaustive or integration tests"]
+
+[tool.coverage.run]
+source = ["tablesuppress"]
+branch = true

@@ -3,3 +3,4 @@ recursive-include engine *.rs
 recursive-include tests *.py *.rs *.json
 recursive-include examples *.html *.gif
 recursive-include benchmarks *.md *.py
+include benchmarks/baseline.json

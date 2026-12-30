@@ -15,6 +15,9 @@ def suites(paths):
     for path in paths:
         if path.startswith(("engine/", ".github/")):
             return ALL
+        if path in {"README.md", "benchmarks/baseline.json"}:
+            jobs.update(("python", "r"))
+            continue
         if path.startswith(("examples/", "docs/")) or path.endswith(".md"):
             continue
         if path in {".gitignore", "LICENSE", "LICENCE"}:

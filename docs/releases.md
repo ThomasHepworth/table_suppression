@@ -11,11 +11,12 @@
 | Rust tests alone | rustfmt, warnings as errors and all Rust tests |
 | Shared test cases, binding comparison or both language interfaces | Both binding suites and direct comparison |
 | Shared Rust engine, workflow files or unclassified changes | All of the above |
-| Documentation alone | Routing checks only |
+| README or frozen comparison inputs | Both interfaces and the shared cases |
+| Other Markdown documentation | Routing checks and the documentation build |
 
 Python and R each compile the engine for their own tests. The installed interfaces call the same Rust entry point. CI uses the locked Python development group in `pyproject.toml` and asks pak to resolve R dependencies from `DESCRIPTION`. Use `uv lock` after changing Python requirements and commit the resulting `uv.lock`.
 
-The slower tests have separate steps. Both steps run whenever their suite is selected.
+The slower tests have separate steps. Each runs when its suite is selected. The Python job also reports branch coverage and compares the 40 synthetic cases in the job summary.
 
 | Suite | Quick checks | Expensive checks |
 |---|---|---|

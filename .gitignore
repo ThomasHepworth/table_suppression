@@ -40,3 +40,5 @@ tablesuppress_*.tar.gz
 /src/symbols.rds
 /wheelhouse/
 /release/
+/site/
+/coverage.xml

@@ -1,0 +1,7 @@
+# Changelog
+
+## Unreleased
+
+- Suppress small counts in Python and R using the same Rust implementation. Choose totals, threshold, zero handling, placeholders and minimum alternatives.
+- Verify release decisions against the totals and suppression rule. Withhold inconclusive results.
+- Add a worked example, a documentation site, a synthetic workforce comparison and platform-specific builds.

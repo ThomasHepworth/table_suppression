@@ -28,4 +28,11 @@
 ^tools$
 ^release$
 ^wheelhouse$
-^ROADMAP\\.md$
+^ROADMAP\.md$
+^CHANGELOG\.md$
+^SECURITY\.md$
+^CONTRIBUTING\.md$
+^mkdocs\.yml$
+^site$
+^\.coverage
+^coverage\.xml$
