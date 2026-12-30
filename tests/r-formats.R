@@ -20,13 +20,19 @@ expected <- matrix(c(NA, NA, 7, 5, 6, 3), nrow = 3)
 for (from in names(inputs)) {
     for (to in c("same", names(inputs))) {
         kind <- if (to == "same") from else to
-        result <- suppress_table(inputs[[from]], known_totals = "column", output = to)
-        stopifnot(inherits(result, class(inputs[[kind]])[1]),
-                  isTRUE(all.equal(as_values(result, kind), expected)))
-        marked <- suppress_table(inputs[[from]], known_totals = "column",
-                                 placeholder = "[c]", output = to)
-        stopifnot(identical(as_values(marked, kind),
-                            matrix(c("[c]", "[c]", "7", "5", "6", "3"), 3)))
+        for (marker in list(NA, -1L, "[c]")) {
+            for (totals in c("none", "column")) {
+                p <- suppression_policy(known_totals = "column", placeholder = marker,
+                                        add_totals = totals)
+                result <- suppress_table(inputs[[from]], policy = p, output = to)
+                wanted <- expected
+                if (totals == "column") wanted <- rbind(wanted, c(15, 14))
+                wanted[is.na(wanted)] <- marker
+                stopifnot(inherits(result, class(inputs[[kind]])[1]),
+                          isTRUE(all.equal(as_values(result, kind), wanted)),
+                          audit_table(inputs[[from]], result, policy = p)$status == "verified")
+            }
+        }
     }
 }
 for (to in names(inputs)) {

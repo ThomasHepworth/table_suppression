@@ -78,6 +78,10 @@ class Formats(unittest.TestCase):
                     expected = TableSuppression(DATA).suppress(**args)
                     out = table.suppress(output=dst, **args)
                     self.assertEqual(values(out, dst), expected)
+                    # Audit under the exact policy used for this release. The
+                    # overrides on suppress() do not change table's defaults.
+                    reviewer = TableSuppression(source(src), **args)
+                    self.assertEqual(reviewer.audit(out)["status"], "verified")
                     self.assertEqual(values(table.suppressed, dst), expected)
                     self.assertEqual(table.report["output"], dst)
                     self.assertEqual(table.report["hidden_cells"], 6)
