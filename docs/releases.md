@@ -38,6 +38,8 @@ For a manual test choose **Actions → Release → Run workflow**. The manual ru
 | Python | Source archive and five wheels for Linux x64 and ARM64, macOS Intel and Apple Silicon, and Windows x64 |
 | R | Source archive and four binaries for Linux x64, macOS Intel and Apple Silicon, and Windows x64 |
 
+The build uses one runner per platform. Linux ARM64 builds only the Python wheel. Every other runner also reinstalls its R binary.
+
 Each wheel contains the Rust shared library loaded through ctypes. It is platform-specific and independent of the CPython extension ABI. The pipeline checks Linux compatibility with auditwheel and tests every wheel on Python 3.10 and 3.14. The R build links the same Rust source into its native library and reinstalls the binary to test it. Match the R version and platform in the filename. For other systems, including Linux systems with incompatible system libraries, use the source archive.
 
 ## Publish a GitHub release

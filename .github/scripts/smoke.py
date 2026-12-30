@@ -5,7 +5,8 @@ import sys
 from importlib.metadata import distribution
 from platform import machine
 
-from tablesuppress import TableSuppression, UnsafeTable
+from tablesuppress import SuppressionPolicy, TableSuppression, UnsafeTable
+from tablesuppress.experimental import LinkedTables
 
 if sys.platform == "darwin":
     package = distribution("tablesuppress")
@@ -30,3 +31,10 @@ except UnsafeTable:
     pass
 else:
     raise AssertionError("A recoverable count was released")
+
+assert table.audit(table.suppressed)["status"] == "verified"
+assert table.explain()["hidden_sum"] == 23
+assert "PRIVATE REVIEW" in table.walkthrough()
+policy = SuppressionPolicy(known_totals="row")
+group = LinkedTables([[[1, 6, 4]], [[1, 6, 7]]], links=[[[1, 2, 3]], [[1, 2, 4]]], policy=policy)
+assert group.suppress() == [[[None, 6, None]], [[None, 6, None]]]

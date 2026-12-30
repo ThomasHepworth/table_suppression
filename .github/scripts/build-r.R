@@ -32,7 +32,9 @@ if (identical(.Platform$pkgType, "source")) {
 }
 .libPaths(c(testlib, .libPaths()))
 stopifnot(normalizePath(dirname(find.package("tablesuppress"))) == testlib)
-source(file.path(root, "tests", "r-api.R"), local = TRUE)
+for (script in c("r-api.R", "review.R", "linked.R")) {
+    source(file.path(root, "tests", script), local = new.env())
+}
 
 ext <- sub("^.*?[.](tar[.]gz|tgz|zip)$", "\\1", archive, perl = TRUE)
 series <- paste(R.version$major, strsplit(R.version$minor, ".", fixed = TRUE)[[1]][1], sep = ".")

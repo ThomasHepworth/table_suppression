@@ -65,7 +65,7 @@ jobs:
       - run: uv sync --locked --all-extras --no-editable
       - run: uv run --no-sync ruff check . .github/scripts
       - run: uv run --no-sync coverage run -m pytest -m "not expensive"
-      - name: Expensive Python tests (all format conversions)
+      - name: Expensive Python tests (format conversions and linked observer)
         run: uv run --no-sync coverage run --append -m pytest -m expensive
       - name: Report branch coverage
         run: uv run --no-sync coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
