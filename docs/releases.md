@@ -83,11 +83,10 @@ Follow the [CRAN policy](https://cran.r-project.org/web/packages/policies.html) 
 
 ### Review the CRAN notes
 
-The development build produced three notes with `R CMD check --as-cran --no-manual`. Run the full check again on the release source.
+On 30 December 2026, `R CMD check --as-cran` reported **no errors, no warnings and two notes** on Linux with R 4.5.0. The PDF and HTML manuals passed. The check used the development version `0.1.0.9000`. Run it again on the release source.
 
 - **Incoming feasibility.** Use the stable version and a monitored email address. Check that the optional Polars package is still available from the R-universe URL in `Additional_repositories`. If the note remains, explain this optional backend in the submission comments.
 - **Top-level files.** The `engine/` directory contains the Rust source shared with Python. R needs these files to compile the package. Include that explanation in the submission comments if the note remains.
-- **Future file timestamps.** The check could not verify the system time. Repeat it on a machine with a synchronised clock and check the archive timestamps if this persists.
 
 ### Update the R test environment
 

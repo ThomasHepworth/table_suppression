@@ -44,6 +44,8 @@ Require external statistical disclosure review, documented assumptions and resid
 |---|---|
 | Independent Rust observer | 178,724 inputs and 2,499,137 candidate patterns checked |
 | Python and R | 4,838 matching outcomes including 100 synthetic workforce batches |
+| Audit after format conversion | 192 Python and 180 R combinations preserved the verified result |
+| [R preflight](docs/releases.md#review-the-cran-notes) | The development source passed all tests and manual checks on Linux. Two notes remain for the maintainer. |
 | [Workforce benchmark](benchmarks/README.md) | 1,984 of 2,000 verified, 16 withheld, 84 complete batches |
 | [Matched cases](benchmarks/README.md#compare-decisions-offline) | All 20 previously verified outputs unchanged. One additional 33 × 14 grid verified. Alternative inputs covered every one of its 186 hidden counts. |
 | [Linked prototype](docs/linked.md) | Every displayed gap counts separately in both the gap count and hidden sum. A separate implementation checks small overlapping rows. |
