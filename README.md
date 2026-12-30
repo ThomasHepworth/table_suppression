@@ -8,9 +8,11 @@ TableSuppress hides small counts in a table. If a reader could work out a hidden
 
 Both packages are in development. These commands will work after the first releases on PyPI and CRAN.
 
-| Python | R |
-|---|---|
-| `pip install table_suppress` | `install.packages("tablesuppress")` |
+#### Python
+`pip install table_suppress`
+
+#### R
+`install.packages("tablesuppress")`
 
 ## Using the package
 
