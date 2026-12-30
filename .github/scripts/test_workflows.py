@@ -1,6 +1,10 @@
 """Check action references and the PyPI trust boundary on every push and PR."""
 
+import json
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -38,7 +42,12 @@ def steps():
 
 class WorkflowTests(unittest.TestCase):
     def test_action_refs(self):
-        for ref in ("org/action@main", "org/action@v4", "org/action@0123456", "docker://img:1"):
+        for ref in (
+            "org/action@main",
+            "org/action@v4",
+            "org/action@0123456",
+            "docker://img:1",
+        ):
             self.assertFalse(pinned(ref), ref)
         self.assertTrue(pinned("./.github/workflows/ci.yml"))
         self.assertTrue(pinned("org/repo/action@" + "ab" * 20))
@@ -67,11 +76,16 @@ class WorkflowTests(unittest.TestCase):
         for path, job in steps():
             label = job.get("runs-on")
             if label:
-                labels = job["strategy"]["matrix"]["os"] if label == "${{ matrix.os }}" else [label]
+                labels = (
+                    job["strategy"]["matrix"]["os"]
+                    if label == "${{ matrix.os }}"
+                    else [label]
+                )
                 for runner in labels:
                     with self.subTest(path=path, runner=runner):
                         self.assertRegex(
-                            runner, r"^(ubuntu|macos|windows)-\d+(?:\.\d+)?(?:-arm|-intel)?$"
+                            runner,
+                            r"^(ubuntu|macos|windows)-\d+(?:\.\d+)?(?:-arm|-intel)?$",
                         )
 
     def test_trusted_publisher(self):
@@ -81,7 +95,9 @@ class WorkflowTests(unittest.TestCase):
         jobs = workflow["jobs"]
         publish = jobs["pypi"]
         self.assertEqual(publish["environment"], "pypi")
-        self.assertEqual(publish["permissions"], {"id-token": "write"})
+        self.assertEqual(
+            publish["permissions"], {"id-token": "write", "actions": "read"}
+        )
         self.assertEqual(publish["needs"], "attach")
         self.assertEqual(
             publish["if"],
@@ -94,9 +110,34 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("secrets.", str(publish))
         self.assertNotIn("actions/checkout", str(publish))
         commands = [step["run"] for step in publish["steps"] if "run" in step]
+        self.assertEqual(len(commands), 2)
         self.assertEqual(
-            commands,
-            [
-                "uv publish --trusted-publishing always --check-url https://pypi.org/simple/ dist/*.whl"
-            ],
+            commands[1],
+            "uv publish --trusted-publishing always --check-url https://pypi.org/simple/ "
+            "dist/table_suppress-*.whl",
         )
+
+    def test_approval_gate(self):
+        # Exercise the actual first step with offline responses from the GitHub API.
+        job = read_yaml(GITHUB / "workflows" / "release.yml")["jobs"]["pypi"]
+        command = job["steps"][0]["run"]
+        mock = 'curl() { printf "%s" "$REVIEWS" > "$RUNNER_TEMP/reviews.json"; }\n'
+        approval = {
+            "state": "approved",
+            "user": {"type": "User"},
+            "environments": [{"name": "pypi"}],
+        }
+        for reviews, allowed in [
+            ([], False),
+            ([dict(approval, state="rejected")], False),
+            ([dict(approval, user={"type": "Bot"})], False),
+            ([dict(approval, environments=[{"name": "github-pages"}])], False),
+            ([approval], True),
+        ]:
+            with self.subTest(reviews=reviews), tempfile.TemporaryDirectory() as tmp:
+                result = subprocess.run(
+                    ["bash", "-e", "-c", mock + command],
+                    env=dict(os.environ, RUNNER_TEMP=tmp, REVIEWS=json.dumps(reviews)),
+                    capture_output=True,
+                )
+                self.assertEqual(result.returncode == 0, allowed, result.stderr)

@@ -14,7 +14,7 @@ Checking every pair can still miss a disclosure. Imagine three tables with two c
 | B + C | 4 |
 | C + A | 4 |
 
-Any two totals are consistent with several answers. Add all three and each category appears twice, so A + B + C is 6. Subtract any one row and the missing category must be 2. The engine withholds all three tables. The [native tests](../tests/linked.rs) check the pairs and the full collection.
+Any two totals are consistent with several answers. Add all three and each category appears twice, so A + B + C is 6. Subtract any one row and the missing category must be 2. The engine withholds all three tables. The [native tests](../tests/rust/linked.rs) check the pairs and the full collection.
 
 ## Describe the links
 
@@ -23,8 +23,8 @@ Give each underlying count a positive integer ID. Use the same ID whenever that 
 In this example the first two counts are shared. Only the row totals are public.
 
 ```python
-from tablesuppress import SuppressionPolicy
-from tablesuppress.experimental import LinkedTables
+from table_suppress import SuppressionPolicy
+from table_suppress.experimental import LinkedTables
 
 tables = [[[1, 6, 4]], [[1, 6, 7]]]
 links = [[[1, 2, 3]], [[1, 2, 4]]]

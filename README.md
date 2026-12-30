@@ -1,8 +1,16 @@
 # TableSuppress
 
-`tablesuppress` applies primary and secondary suppression to tables of counts in [Python](https://github.com/ThomasHepworth/table_suppression/blob/main/API.md) and [R](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md). Both packages ship with the compiled engine. You don't need to install Rust to use a binary.
+TableSuppress hides small counts in a table. If a reader could work out a hidden count from the totals, it hides other counts too. Python and R use the same Rust code to choose which cells to suppress.
 
-![Counts of 2 or less are replaced with the suppression marker. The row total still reveals Central’s 2. Suppressing three more counts leaves at least two possible values for each hidden count.](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.gif)
+![Counts of 2 or less are replaced with the suppression marker. The row total still reveals Central’s 2. Suppressing three more counts leaves at least two possible values for each hidden count.](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/docs/assets/suppression.gif)
+
+## Quick install
+
+Both packages are in development. These commands will work after the first releases on PyPI and CRAN.
+
+| Python | R |
+|---|---|
+| `pip install table_suppress` | `install.packages("tablesuppress")` |
 
 ## Using the package
 
@@ -10,12 +18,10 @@ Pass in a table of non-negative whole numbers, without totals, subtotals or perc
 
 ### Python
 
-[Install the Python wheel](https://github.com/ThomasHepworth/table_suppression/blob/main/API.md#install) for Python 3.10 or later. You can pass in a list of rows, a pandas or Polars DataFrame, or a DuckDB relation.
-
-Once the package is on PyPI, use `python -m pip install tablesuppress`.
+Use a list of rows, a pandas or Polars DataFrame, or a DuckDB relation.
 
 ```python
-from tablesuppress import TableSuppression
+from table_suppress import TableSuppression
 
 counts = [
     [5, 1, 25],
@@ -30,7 +36,7 @@ print(public)
 
 ### R
 
-[Install the binary for your R version](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md#install). You can use a matrix, data frame, list of rows, Polars data frame or DuckDB-backed table.
+Use a matrix, data frame, list of rows, Polars data frame or DuckDB-backed table.
 
 ```r
 library(tablesuppress)
@@ -76,10 +82,8 @@ The package minimises the number of suppressed cells, then the sum of their valu
 
 ## Before you publish
 
-Check related tables and earlier releases together. The examples above check one table at a time. [Linked table support](https://github.com/ThomasHepworth/table_suppression/blob/main/docs/linked.md) is experimental.
+Check related tables and earlier releases together. The examples above check one table at a time. [Linked table support](docs/linked.md) is experimental.
 
 Keep the original counts, primary-only previews and reports private. In Python, `table` shows the original counts and `public` holds the result.
 
-## Development
-
-[Contributing](https://github.com/ThomasHepworth/table_suppression/blob/main/CONTRIBUTING.md) · [Benchmarks](https://github.com/ThomasHepworth/table_suppression/blob/main/benchmarks/README.md) · [Testing and releases](https://github.com/ThomasHepworth/table_suppression/blob/main/docs/releases.md) · [Roadmap](https://github.com/ThomasHepworth/table_suppression/blob/main/ROADMAP.md) · [Security](https://github.com/ThomasHepworth/table_suppression/blob/main/SECURITY.md) · [Changelog](https://github.com/ThomasHepworth/table_suppression/blob/main/CHANGELOG.md)
+[Python example](examples/suppress_tables.py) · [Python API](docs/python.md) · [R API](docs/r.md)

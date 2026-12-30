@@ -26,7 +26,10 @@ stopifnot(identical(public, suppress_table(counts, add_totals="both", placeholde
 if __name__ == "__main__":
     language = sys.argv[1]
     cmd = [sys.executable, "-I", "-"] if language == "python" else ["Rscript", "--vanilla", "-"]
-    for path, check in [("README.md", CHECKS[language]), ("docs/linked.md", "")]:
+    examples = [("README.md", CHECKS[language]), ("docs/linked.md", "")]
+    if language == "python":
+        examples.append(("python/README.md", CHECKS[language]))
+    for path, check in examples:
         markdown = Path(path).read_text(encoding="utf-8")
         snippet, = re.findall(r"```" + language + r"\n(.*?)\n```", markdown, re.S)
         subprocess.run(cmd, input=snippet + "\n" + check, text=True, check=True)

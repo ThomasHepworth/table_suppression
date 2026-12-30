@@ -1,0 +1,3 @@
+^\.lintr$
+^scripts$
+^src/.*\.(o|a|so|dll|rds)$

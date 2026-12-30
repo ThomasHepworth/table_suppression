@@ -13,38 +13,22 @@ def suites(paths):
         return ALL
     jobs = set()
     for path in paths:
-        if path.startswith(("engine/", ".github/")):
+        if path.startswith(("rust/", ".github/workflows/", ".github/actions/", ".github/scripts/")):
             return ALL
-        if path in {"README.md", "docs/linked.md", "benchmarks/baseline.json"}:
-            jobs.update(("python", "r"))
-            continue
-        if path.startswith(("examples/", "docs/")) or path.endswith(".md"):
-            continue
-        if path in {".gitignore", "LICENSE", "LICENCE"}:
-            continue
-        if (
-            path == "tools/check_bindings.py"
-            or path.startswith("tests/")
-            and path.endswith(".json")
+        if path in {"README.md", "docs/linked.md", "tests/check_bindings.py"} or path.startswith(
+            ("tests/data/", "tests/benchmarks/")
         ):
             jobs.update(("python", "r"))
-        elif path.endswith(".rs"):
-            jobs.add("rust")
-        elif (
-            path.endswith(".py")
-            or path in {"pyproject.toml", "uv.lock", "MANIFEST.in"}
-            or path.startswith("src/tablesuppress/")
-        ):
+        elif path.startswith(("python/", "tests/python/")) or path == "examples/suppress_tables.py":
             jobs.add("python")
-        elif (
-            path.startswith(("R/", "man/", "src/"))
-            or path.lower().endswith((".r", ".rd"))
-            or path
-            in {".lintr", "DESCRIPTION", "NAMESPACE", ".Rbuildignore", "configure", "configure.win"}
-        ):
+        elif path.startswith(("R/", "tests/R/")):
             jobs.add("r")
+        elif path.startswith("tests/rust/"):
+            jobs.add("rust")
+        elif path.startswith("docs/") or path.endswith(".md") or path in {".gitignore", "LICENSE"}:
+            continue
         else:
-            return ALL  # New build tooling or an unrecognised input.
+            return ALL  # Unrecognised inputs get the full suite.
     if {"python", "r"} <= jobs:
         jobs.add("parity")
     return jobs

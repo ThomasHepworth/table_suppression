@@ -23,8 +23,8 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
-engine_tests
-engine_tests.exe
+rust_tests
+rust_tests.exe
 # Keep private working data outside source control.
 /data/
 /outputs/
@@ -35,10 +35,10 @@ engine_tests.exe
 .Rproj.user/
 *.Rcheck/
 tablesuppress_*.tar.gz
-/src/*.o
-/src/*.a
-/src/symbols.rds
+/R/src/*.o
+/R/src/*.a
+/R/src/symbols.rds
 /wheelhouse/
 /release/
-/site/
-/coverage.xml
+/docs/site/
+coverage.xml

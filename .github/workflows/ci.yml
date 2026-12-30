@@ -30,9 +30,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-python
-      - run: uv run --locked --only-group ci python -m unittest discover -s .github/scripts
+      - run: uv run --project python --locked --only-group ci python -m unittest discover -s .github/scripts
       - id: plan
-        run: uv run --no-sync python .github/scripts/changes.py
+        run: uv run --project python --no-sync python .github/scripts/changes.py
 
   rust:
     needs: changes
@@ -44,11 +44,11 @@ jobs:
         with:
           persist-credentials: false
       - run: bash .github/scripts/setup-rust.sh
-      - run: rustfmt --edition 2021 --check engine/lib.rs
-      - run: rustc --edition 2021 -O -D warnings --test engine/lib.rs -o engine_tests
-      - run: ./engine_tests
+      - run: rustfmt --edition 2021 --check rust/lib.rs
+      - run: rustc --edition 2021 -O -D warnings --test rust/lib.rs -o rust_tests
+      - run: ./rust_tests
       - name: Expensive Rust tests (exhaustive observer)
-        run: ./engine_tests --ignored --nocapture
+        run: ./rust_tests --ignored --nocapture
 
   python:
     needs: changes
@@ -65,18 +65,20 @@ jobs:
       - run: bash .github/scripts/setup-rust.sh
       - name: Install test and build dependencies from uv.lock
         run: |
-          uv sync --locked --only-group release
-          uv sync --locked --group release --all-extras --no-build-isolation --no-editable
-      - run: uv run --no-sync ruff check . .github/scripts
-      - run: uv run --no-sync coverage run -m pytest -m "not expensive"
+          uv sync --project python --locked --only-group release
+          uv sync --project python --locked --group release --all-extras --no-build-isolation --no-editable
+      - run: uv run --project python --no-sync ruff check --config python/pyproject.toml . .github/scripts
+      - run: uv --directory python run --no-sync coverage run -m pytest -m "not expensive"
       - name: Expensive Python tests (format conversions and linked observer)
-        run: uv run --no-sync coverage run --append -m pytest -m expensive
+        run: uv --directory python run --no-sync coverage run --append -m pytest -m expensive
       - name: Report branch coverage
-        run: uv run --no-sync coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
-      - run: uv run --no-sync python .github/scripts/readme.py python
+        run: uv --directory python run --no-sync coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - run: uv run --project python --no-sync python .github/scripts/readme.py python
+      - name: Run the Python example with every backend
+        run: uv run --project python --no-sync python examples/suppress_tables.py
       - name: Expensive comparison against 40 synthetic cases
-        run: uv run --no-sync python benchmarks/compare.py
-      - run: uv run --no-sync python benchmarks/witnesses.py
+        run: uv run --project python --no-sync python tests/benchmarks/compare.py
+      - run: uv run --project python --no-sync python tests/benchmarks/witnesses.py
 
   r:
     needs: changes
@@ -100,11 +102,11 @@ jobs:
         run: |
           curl -fsSL --retry 3 "https://cdn.r-universe.dev/$POLARS_SHA256" -o "$POLARS_ARCHIVE"
           echo "$POLARS_SHA256  $POLARS_ARCHIVE" | sha256sum -c -
-          Rscript .github/scripts/install-r.R
-      - run: Rscript .github/scripts/lint.R
+          Rscript R/scripts/install-test-deps.R
+      - run: Rscript R/scripts/lint.R
       - name: Build, check and test the R source package
         run: |
-          R CMD build --no-manual .
+          Rscript R/scripts/build-source.R
           R CMD check --no-manual tablesuppress_*.tar.gz
           grep -qx 'Status: OK' tablesuppress.Rcheck/00check.log
           R_LIBS="$PWD/tablesuppress.Rcheck" uv run --no-project --isolated python .github/scripts/readme.py r
@@ -113,9 +115,9 @@ jobs:
         env:
           R_LIBS: ${{ github.workspace }}/tablesuppress.Rcheck
         run: |
-          uv sync --locked --only-group release
-          uv sync --locked --no-dev --group release --no-build-isolation --no-editable
-          uv run --no-sync python tools/check_bindings.py
+          uv sync --project python --locked --only-group release
+          uv sync --project python --locked --no-dev --group release --no-build-isolation --no-editable
+          uv run --project python --no-sync python tests/check_bindings.py
       - name: Expensive workforce comparison
         if: github.event_name == 'workflow_dispatch' && inputs.workforce
         env:
@@ -124,4 +126,4 @@ jobs:
           curl --fail --location --retry 3 -o "$RUNNER_TEMP/workforce.ods" \
             https://assets.publishing.service.gov.uk/media/699d794d07d7bff3604d6be2/hmpps-workforce-statistics-tables-dec-2025_final_file.ods
           echo "ecf81eef5f7d9d1620f775cf3ebb1852b9a04988ed4d06f0116cfa3f8f4d6b4f  $RUNNER_TEMP/workforce.ods" | sha256sum -c -
-          uv run --no-sync python tools/check_bindings.py --workforce "$RUNNER_TEMP/workforce.ods" --batches 100
+          uv run --project python --no-sync python tests/check_bindings.py --workforce "$RUNNER_TEMP/workforce.ods" --batches 100

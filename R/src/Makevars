@@ -1,0 +1,18 @@
+# The Python wheel builds this same crate as a shared library.
+# A source archive carries a copy. Local installs use the shared checkout.
+RUST_DIR = $(if $(wildcard rust/lib.rs),rust,../../rust)
+RUSTLIB = libtablesuppress_engine.a
+PKG_LIBS = $(RUSTLIB) $(RUST_SYSTEM_LIBS)
+OBJECTS = init.o
+
+all: $(SHLIB)
+
+# Avoid retaining a platform-specific Rust archive in a source checkout.
+.INTERMEDIATE: $(RUSTLIB)
+$(SHLIB): $(RUSTLIB)
+
+$(RUSTLIB): $(RUST_DIR)/lib.rs $(RUST_DIR)/search.rs $(RUST_DIR)/replay.rs $(RUST_DIR)/flow.rs $(RUST_DIR)/large.rs $(RUST_DIR)/audit.rs $(RUST_DIR)/linked.rs
+	rustc --edition 2021 --crate-name tablesuppress_engine --crate-type staticlib -O -C lto -C codegen-units=1 -C relocation-model=pic $(RUST_TARGET) $(RUST_DIR)/lib.rs -o $@
+
+clean:
+	rm -f $(OBJECTS) $(SHLIB) $(RUSTLIB)

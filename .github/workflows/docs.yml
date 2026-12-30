@@ -1,10 +1,10 @@
 name: Documentation
 on:
   pull_request:
-    paths: ['**.md', 'docs/**', 'examples/**', 'tools/docs.py', 'mkdocs.yml', 'uv.lock', '.github/workflows/docs.yml', '.github/actions/setup-python/action.yml']
+    paths: ['**.md', 'docs/**', 'examples/**', 'python/pyproject.toml', 'python/uv.lock', '.github/workflows/docs.yml', '.github/actions/setup-python/action.yml']
   push:
     branches: [main]
-    paths: ['**.md', 'docs/**', 'examples/**', 'tools/docs.py', 'mkdocs.yml', 'uv.lock', '.github/workflows/docs.yml', '.github/actions/setup-python/action.yml']
+    paths: ['**.md', 'docs/**', 'examples/**', 'python/pyproject.toml', 'python/uv.lock', '.github/workflows/docs.yml', '.github/actions/setup-python/action.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,16 +21,16 @@ jobs:
       - uses: ./.github/actions/setup-python
         with:
           cache: 'true'
-      - run: uv run --locked --only-group docs python tools/docs.py
+      - run: uv run --project python --locked --only-group docs python docs/build.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: documentation
-          path: site/
+          path: docs/site/
           if-no-files-found: error
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PUBLISH_DOCS == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: site/
+          path: docs/site/
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PUBLISH_DOCS == 'true'
