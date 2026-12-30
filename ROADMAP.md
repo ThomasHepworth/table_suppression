@@ -4,9 +4,10 @@
 
 ## 0.1 · Make a release reproducible
 
-- [x] Let an analyst go from counts to a checked table in one example. Run the README in Python and R. Publish a searchable guide covering the choice of totals, private material, refusals and search limits.
+- [x] Let an analyst go from counts to a checked table in one example. Run the README in Python and R. Build a searchable guide covering the choice of totals, private material, refusals and search limits.
 - [x] Report changes to suppression decisions, the number of gaps, search limits and runtime in CI. Track test coverage and keep reproducible synthetic cases for every known difficult table.
-- [ ] Document private disclosure reporting, contributions, design choices and release notes. Build and reinstall the actual wheels and R packages on all advertised platforms.
+- [x] Document private disclosure reporting, contributions and design choices. Generate draft release notes from the changelog.
+- [ ] Verify the release candidate on every advertised platform and complete the release decision below.
 
 ### Release decision
 
@@ -25,16 +26,26 @@
 
 - [x] Investigate repeated threshold counts and tied partners first. Compare 17 withheld workforce grids and three square stress cases against matched controls. Keep the fewest gaps, then smallest sum, then input order.
 - [x] Validate any shortcut against independent enumeration and unchanged public outputs. Review limits on workload, recursion and memory. Keep failures closed.
+- [ ] Investigate the remaining 16 withheld grids, starting with groups of tied counts at the threshold. Require evidence for every newly verified gap. A refusal is acceptable for 0.1.
 
 ## 0.4 · Protect related tables together
 
 - [x] Start with small count grids and explicit shared cell identifiers. Check all declared equations together. Withhold the collection if evidence is insufficient. Test that totals of 5 for A+B+C and 3 for B+C expose A even if every cell is hidden.
-- [ ] Validate the joint ranking and replay independently. Later consider hierarchies, overlapping subtotals, historical releases and scale. Each needs explicit public constraints.
+- [x] Compare Rust with a separate enumerator for two overlapping rows. Test three-way links, both axes, strict protection levels and cases where pairwise checks miss a disclosure.
+- [ ] Evaluate larger collections, hierarchies, overlapping subtotals and historical releases. Each needs explicit public constraints and independent validation before extending the scope.
 
 ## 1.0 · Independent review
 
 Require external statistical disclosure review, documented assumptions and residual risks, compatibility tests on real publication workflows, a stable API and a migration policy. Never claim protection against information the engine has not been told about.
 
-## Current evidence
+## Evidence from 30 December 2026
 
-The [40 matched cases](benchmarks/README.md) track changes independently of the full workload. The current engine verifies one additional 33 × 14 grid and leaves 16 of 2,000 workforce grids inconclusive. The [small linked prototype](docs/linked.md) counts each printed gap and charges its value on each appearance. The independent observer covers small overlapping rows. Broader linked releases, independent external review and registry setup remain open.
+| Check | Result |
+|---|---|
+| Independent Rust observer | 178,724 inputs and 2,499,137 candidate patterns checked |
+| Python and R | 4,838 matching outcomes including 100 synthetic workforce batches |
+| [Workforce benchmark](benchmarks/README.md) | 1,984 of 2,000 verified, 16 withheld, 84 complete batches |
+| [Matched cases](benchmarks/README.md#compare-decisions-offline) | All 20 previously verified outputs unchanged. One additional 33 × 14 grid verified. Alternative inputs covered every one of its 186 hidden counts. |
+| [Linked prototype](docs/linked.md) | Every displayed gap counts separately in both the gap count and hidden sum. A separate implementation checks small overlapping rows. |
+
+The workforce results use synthetic grids based on published shapes. They cannot establish that existing public redactions are safe. A held table stays private. Review relationships across the publication even when every individual table passes.

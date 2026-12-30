@@ -10,10 +10,11 @@ TableSuppression(
     add_totals="none",
     count_columns=None,
     placeholder=None,
+    policy=None,
 )
 ```
 
-The constructor copies the input. Supply a non-empty rectangular sequence of rows, a pandas or Polars DataFrame, or a DuckDB relation. Counts must be whole numbers from 0 to 2,147,483,647. Missing counts, existing redactions and fractional counts are unsupported. Exclude subtotals and percentages. Never sum overlapping periods. The library cannot detect these from the numbers alone.
+The constructor copies the input. These defaults apply without a policy. When you supply a `SuppressionPolicy`, only explicitly supplied settings override it. Supply a non-empty rectangular sequence of rows, a pandas or Polars DataFrame, or a DuckDB relation. Counts must be whole numbers from 0 to 2,147,483,647. Missing counts, existing redactions and fractional counts are unsupported. Exclude subtotals and percentages. Never sum overlapping periods. The library cannot detect these from the numbers alone.
 
 For pandas, use a unique, single-level index containing only public labels. Select fields by name with `count_columns`. For lists, use zero-based positions. The selection defines the entire table and its totals. Unselected columns are excluded from the output. Account for any related information published elsewhere separately.
 
@@ -36,7 +37,7 @@ Pass an eager Polars frame or call `.collect()` first. For DuckDB, pass a relati
 
 ## Run suppression
 
-Call `table.suppress()` for the full check. Override any constructor setting except the data and column selection by keyword for one call. Omitting a setting inherits it. Passing `placeholder=None` explicitly restores native missing values. Select the policy before inspecting private results.
+Call `table.suppress()` for the full check. Override individual policy settings by keyword for one call. Select the data, columns and policy object when constructing the table. Omitting a setting inherits it. Passing `placeholder=None` explicitly restores native missing values. Select the policy before inspecting private results.
 
 `suppression="primary"` issues a `PrimaryOnlyWarning` and returns an unchecked preview. The default `"full"` considers the declared and requested totals together. A requested total that is itself sensitive blocks a full release.
 

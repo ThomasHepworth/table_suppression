@@ -16,6 +16,7 @@ class Routing(unittest.TestCase):
             (["R/suppress.R", "setup.py"], {"python", "r", "parity"}),
             (["tests/suppression_cases.json"], {"python", "r", "parity"}),
             (["docs/releases.md", "examples/suppression.gif"], set()),
+            (["docs/linked.md"], {"python", "r", "parity"}),
             (["README.md"], {"python", "r", "parity"}),
             (["benchmarks/baseline.json"], {"python", "r", "parity"}),
             ([".github/workflows/release.yml"], ALL),
@@ -53,3 +54,11 @@ class Releases(unittest.TestCase):
         ]:
             with self.subTest(args=args), self.assertRaises(ValueError):
                 validate(*args)
+
+    def test_release_notes(self):
+        from versions import release_notes
+
+        text = "## Unreleased\nNext\n## 1.2.3\n### Fixes\nCurrent\n## 1.0.0\nEarlier"
+        self.assertEqual(release_notes(text, "1.2.3"), "## TableSuppress 1.2.3\n\n### Fixes\nCurrent\n")
+        self.assertEqual(release_notes(text, "1.2.4"), "## TableSuppress 1.2.4 (draft)\n\nNext\n")
+        self.assertIn("No release notes", release_notes("## 1.2.34\nOther", "1.2.3"))

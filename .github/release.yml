@@ -1,0 +1,14 @@
+changelog:
+  categories:
+    - title: Changes to suppression decisions
+      labels: [engine, disclosure, "breaking change"]
+    - title: Fixes
+      labels: [bug]
+    - title: New features
+      labels: [enhancement]
+    - title: Guides and examples
+      labels: [documentation]
+    - title: Maintenance
+      labels: [dependencies, ci]
+    - title: Other changes
+      labels: ['*']

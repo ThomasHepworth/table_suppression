@@ -11,7 +11,7 @@
 | Rust tests alone | rustfmt, warnings as errors and all Rust tests |
 | Shared test cases, binding comparison or both language interfaces | Both binding suites and direct comparison |
 | Shared Rust engine, workflow files or unclassified changes | All of the above |
-| README or frozen comparison inputs | Both interfaces and the shared cases |
+| README, linked examples or frozen comparison inputs | Both interfaces and the shared cases |
 | Other Markdown documentation | Routing checks and the documentation build |
 
 Python and R each compile the engine for their own tests. The installed interfaces call the same Rust entry point. CI uses the locked Python development group in `pyproject.toml` and asks pak to resolve R dependencies from `DESCRIPTION`. Use `uv lock` after changing Python requirements and commit the resulting `uv.lock`.
@@ -41,6 +41,12 @@ For a manual test choose **Actions → Release → Run workflow**. The manual ru
 The build uses one runner per platform. Linux ARM64 builds only the Python wheel. Every other runner also reinstalls its R binary.
 
 Each wheel contains the Rust shared library loaded through ctypes. It is platform-specific and independent of the CPython extension ABI. The pipeline checks Linux compatibility with auditwheel and tests every wheel on Python 3.10 and 3.14. The R build links the same Rust source into its native library and reinstalls the binary to test it. Match the R version and platform in the filename. For other systems, including Linux systems with incompatible system libraries, use the source archive.
+
+## Prepare the release notes
+
+Keep analyst-facing changes in [CHANGELOG.md](../CHANGELOG.md) under `## Unreleased`. When preparing a release, move the entry to a heading matching the Python version, for example `## 0.1.0`. Keep the heading free of dates or prefixes.
+
+The Release workflow shows the matching notes in the version job summary. If only an unreleased entry exists, the summary marks it as a draft. Review the text before copying it into the GitHub release. GitHub’s **Generate release notes** groups labelled pull requests using [the project categories](../.github/release.yml). Review direct commits separately.
 
 ## Publish a GitHub release
 
