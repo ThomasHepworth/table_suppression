@@ -4,7 +4,17 @@ Bring a small, synthetic grid and describe the public totals and the protection 
 
 ## Work locally
 
-Install Rust, a linker, R build tools and uv. The [README](README.md#development) has the Python and Rust commands. Run `uv run --no-sync ruff check . .github/scripts`. Use `uv lock` after dependency changes.
+Install Rust, a linker, R build tools and uv. Run the Python and Rust checks from the repository root.
+
+```sh
+uv sync --locked --all-extras --no-editable
+uv run --no-sync ruff check . .github/scripts
+uv run --no-sync pytest
+rustc --edition 2021 -D warnings -O --test engine/lib.rs -o engine_tests
+./engine_tests --include-ignored
+```
+
+Use `uv lock` after changing Python dependencies.
 
 For R, install pak first. These commands also exercise the optional table formats.
 

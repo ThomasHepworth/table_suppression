@@ -1,20 +1,16 @@
 # TableSuppress
 
-`tablesuppress` applies primary and secondary suppression to tables of counts in [Python](https://github.com/ThomasHepworth/table_suppression/blob/main/API.md) and [R](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md). You can suppress across rows, down columns or both. The two packages use the same Rust code.
+`tablesuppress` applies primary and secondary suppression to tables of counts in [Python](https://github.com/ThomasHepworth/table_suppression/blob/main/API.md) and [R](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md). Both packages use the same Rust engine.
 
-![Three small counts are hidden. The totals reveal them, so TableSuppress hides three more counts and checks the result.](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.gif)
-
-[Download the step-by-step example (HTML)](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.html)
+![Counts of 2 or less are replaced with the suppression marker. The row total still reveals Central’s 2. Suppressing three more counts leaves at least two possible values for each hidden count.](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.gif)
 
 ## Using the package
 
-Pass in a table of non-negative whole numbers. Leave out totals, subtotals and percentages. Both examples apply primary and secondary suppression in one go and add the totals back in.
+Pass in a table of non-negative whole numbers, without totals, subtotals or percentages. Both examples add row and column totals to the result.
 
 ### Python
 
-You can pass in a list of rows, a pandas or Polars DataFrame, or a DuckDB relation.
-
-Use Python 3.10 or later. Installing from source requires Rust 1.70 or later and a linker.
+Use Python 3.10 or later with Rust 1.70 or later and a linker. You can pass in a list of rows, a pandas or Polars DataFrame, or a DuckDB relation.
 
 ```sh
 python -m pip install "git+https://github.com/ThomasHepworth/table_suppression.git@main"
@@ -36,9 +32,9 @@ print(public)
 
 ### R
 
-You can use a matrix, data frame, list of rows, Polars data frame or DuckDB-backed table.
+Use R 4.1 or later with Rust 1.70 or later, GNU make and the [R build tools](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md#install). You can use a matrix, data frame, list of rows, Polars data frame or DuckDB-backed table.
 
-Use R 4.1 or later with Rust 1.70 or later, GNU make and the [R build tools](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md#install). Install once with `remotes::install_github("ThomasHepworth/table_suppression")`.
+Install with `remotes::install_github("ThomasHepworth/table_suppression")`.
 
 ```r
 library(tablesuppress)
@@ -56,8 +52,6 @@ print(public)
 
 ### Result
 
-Both examples give the same figures. The R data frame also retains the row and column names.
-
 | Team | A | B | C | Total |
 |---|---:|---:|---:|---:|
 | North | [c] | [c] | 25 | 31 |
@@ -65,19 +59,11 @@ Both examples give the same figures. The R data frame also retains the row and c
 | South | [c] | [c] | 3 | 9 |
 | Total | 8 | 15 | 32 | 55 |
 
-We've suppressed six cells, two in each row. Any fewer and we'd be able to work out at least one of the missing figures.
-
-We could only include Central's 4 in those six by suppressing North's 25 as well. The six figures would then add up to 38. The ones we've suppressed here add up to 23.
-
-Try changing the first two figures in North from `5, 1` to `6, 0` and the first two in Central from `2, 9` to `1, 10`. Run the code again and you'll get exactly the same table, right down to the positions of the suppressed cells.
+For UK guidance, see [cell suppression in statistical tables](https://analysisfunction.civilservice.gov.uk/policy-store/sdc-for-tables-produced-from-administrative-data/#panel-cell-suppression) and [The National Archives’ redaction toolkit (PDF)](https://cdn.nationalarchives.gov.uk/documents/information-management/redaction_toolkit.pdf).
 
 ## Suppression rules
 
-By default, a reader must be left with at least two possible values for each suppressed count, even if they know the totals and how the package chooses which cells to suppress.
-
-The package minimises the number of suppressed cells first, then the sum of the figures in those cells. If there's still a tie, it uses the order of the cells, reading left to right, row by row.
-
-If the package can't verify a result, it raises an error and returns no table.
+Choose the threshold and minimum number of possible values to suit your publication’s disclosure policy.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -85,35 +71,19 @@ If the package can't verify a result, it raises an error and returns no table.
 | `suppress_zero` | Yes | Include zeros in the threshold rule. |
 | `known_totals` | `"both"` | Assume readers already know row and column totals, even if you omit them. |
 | `add_totals` | `"none"` | Choose which totals to display. The engine checks any totals it adds. |
-| `min_values` | `2` | Require at least this many distinct possible values for every hidden count. |
+| `min_values` | `2` | Require at least this many possible values for each hidden count, given the totals and how the cells were chosen. |
+| `placeholder` | Missing | Use a string such as `"[c]"` to return all counts and totals as text. |
 
-Both totals settings accept `"row"`, `"column"`, `"both"` or `"none"`.
+Both totals settings accept `"row"`, `"column"`, `"both"` or `"none"`. Include totals published elsewhere in `known_totals`, even if you leave them out of the result.
 
-You might already have published the number of leavers by team for the same period. If those are the only totals readers know, use `known_totals="row"`. Leave `add_totals="none"` if you don't want to print them again.
-
-By default, suppressed values are missing (`None` in a Python list or `NA` in R). Setting `placeholder="[c]"` converts all the counts and totals to text.
+The package minimises the number of suppressed cells, then the sum of their values. Ties follow the input order, row by row. If the package can't verify the result, it raises an error and returns no table.
 
 ## Before you publish
 
-Check that it makes sense to add the counts together. Summing monthly staff headcounts, for instance, can count the same person several times.
+Check related tables and earlier releases together. The examples above check one table at a time. [Linked table support](https://github.com/ThomasHepworth/table_suppression/blob/main/docs/linked.md) is experimental.
 
-Both examples check one table at a time. Check related tables and earlier releases together. If one table gives a total of 5 for A, B and C and another gives 3 for B and C, anyone with both tables can work out that A is 2.
-
-There's [experimental support for linked tables](https://github.com/ThomasHepworth/table_suppression/blob/main/docs/linked.md) for small examples where you can identify the shared counts.
-
-Keep the original data, primary-only previews and diagnostic reports private. In Python, printing `table` displays the original counts. Print `public` to see the suppressed table.
+Keep the original counts, primary-only previews and reports private. In Python, `table` shows the original counts and `public` holds the result.
 
 ## Development
 
-We [tested the package on 2,000 synthetic tables](https://github.com/ThomasHepworth/table_suppression/blob/main/benchmarks/README.md) based on MoJ workforce statistics. It verified 1,984 tables individually and reached its search limit on the remaining 16. In 84 of the 100 batches, all 20 tables passed.
-
-[Contributing](https://github.com/ThomasHepworth/table_suppression/blob/main/CONTRIBUTING.md) · [Roadmap](https://github.com/ThomasHepworth/table_suppression/blob/main/ROADMAP.md) · [Security](https://github.com/ThomasHepworth/table_suppression/blob/main/SECURITY.md) · [Changelog](https://github.com/ThomasHepworth/table_suppression/blob/main/CHANGELOG.md)
-
-See [testing and releases](https://github.com/ThomasHepworth/table_suppression/blob/main/docs/releases.md) for the R checks, expensive tests and release builds. Run these checks from a local checkout.
-
-```sh
-uv sync --locked --all-extras --no-editable
-uv run --no-sync pytest
-rustc --edition 2021 -D warnings -O --test engine/lib.rs -o engine_tests
-./engine_tests --include-ignored
-```
+[Contributing](https://github.com/ThomasHepworth/table_suppression/blob/main/CONTRIBUTING.md) · [Benchmarks](https://github.com/ThomasHepworth/table_suppression/blob/main/benchmarks/README.md) · [Testing and releases](https://github.com/ThomasHepworth/table_suppression/blob/main/docs/releases.md) · [Roadmap](https://github.com/ThomasHepworth/table_suppression/blob/main/ROADMAP.md) · [Security](https://github.com/ThomasHepworth/table_suppression/blob/main/SECURITY.md) · [Changelog](https://github.com/ThomasHepworth/table_suppression/blob/main/CHANGELOG.md)

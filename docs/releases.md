@@ -23,7 +23,7 @@ The slower tests have separate steps. Each runs when its suite is selected. The 
 | Python | `uv run pytest -m "not expensive"` | `uv run pytest -m expensive` |
 | Rust | `./engine_tests` | `./engine_tests --ignored` |
 
-Use `@pytest.mark.expensive` for slow Python tests. Reserve Rust's `#[ignore = "expensive: reason"]` for expensive tests. CI runs every ignored test. Follow the [development instructions](../README.md#development) to build the test executable.
+Use `@pytest.mark.expensive` for slow Python tests. Reserve Rust's `#[ignore = "expensive: reason"]` for expensive tests. CI runs every ignored test. Follow the [development instructions](../CONTRIBUTING.md#work-locally) to build the test executable.
 
 Run **Actions → CI → Run workflow** for every suite on demand. Select the workforce option to include the 100-batch [synthetic benchmark](../benchmarks/README.md). Everyday checks use local fixtures, so an unavailable government download cannot block them.
 
