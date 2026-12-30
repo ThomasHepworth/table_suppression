@@ -98,7 +98,14 @@ pub(super) fn ranges(p: &Policy, x: &[i64], mask: &[usize], by_row: bool) -> boo
         groups[if by_row { k / p.cols } else { k % p.cols }].push(k);
     }
     for (i, gaps) in groups.iter().enumerate() {
-        if gaps.len() != 2 || x[gaps[0]] + x[gaps[1]] >= 2 * (p.threshold + 1) {
+        // A line with several primary zeros must take a partner.
+        // At sum t+1, any non-primary is the sole positive value,
+        // hence it is forced even with three or more gaps. Bound its
+        // position by the same visible tie winner as for a pair.
+        let sum: i64 = gaps.iter().map(|&k| x[k]).sum();
+        let pair = gaps.len() == 2 && sum < 2 * (p.threshold + 1);
+        let zeros = p.zero && gaps.len() > 2 && sum == p.threshold + 1;
+        if !pair && !zeros {
             continue;
         }
         let (offset, step, len) = if by_row {

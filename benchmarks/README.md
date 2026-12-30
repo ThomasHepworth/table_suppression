@@ -70,3 +70,11 @@ A search limit counts work, including how many earlier choices the engine has to
 Run `uv run python benchmarks/compare.py` on a checkout. The job summary compares the current package with a frozen run at `fc2809e`. It uses the 17 withheld workforce grids and three square stress cases, each paired with a previously verified control of the same shape and policy. Each record contains the synthetic inputs, block, seed, policy and observed result.
 
 The sample deliberately over-represents difficult cases. A limit is inconclusive. Newly verified cases need independent review. A change to a formerly verified output fails CI pending investigation, even if the number of gaps is unchanged. Use the full workforce run to measure completion rates. Never replace the baseline just to hide a regression.
+
+## Release candidate update
+
+On the same 100 seeds, allowing a forced partner to move across several hidden zeros verified **1,984 of 2,000** grids. This includes 1,084 of 1,100 grids with small counts and 84 complete batches. Sixteen grids still reached the search limit. The earlier figures above describe the frozen run.
+
+Run `uv run python benchmarks/witnesses.py` for 14c, seed 2110. It finds alternative inputs by transferring one count around cycles and runs the package again. Across 127 alternatives, every one of the 186 hidden counts changes at least once, without changing a single gap, visible count or declared total. This is a regression check for this grid and policy.
+
+In the baseline, 15 of the 17 withheld grids had a declared row or column with at least two primary counts all equal to 2. This also happens in successful cases. Keep these ties in the test suite and investigate them separately from the zero-sum case.

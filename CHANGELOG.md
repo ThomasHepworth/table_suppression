@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify additional joint releases when a margin of zeros requires a complementary count.
+
 - Reuse Python policies and review candidate redactions in both languages. Generate private walkthroughs from verified Python results.
 
 - Suppress small counts in Python and R using the same Rust implementation. Choose totals, threshold, zero handling, placeholders and minimum alternatives.

@@ -213,3 +213,17 @@ fn cheaper_partners_do_not_always_survive_replay() {
     witnesses(ROWS, &alternatives, expected);
     witnesses(COLS, &alternatives.map(transpose), transpose(expected));
 }
+
+#[test]
+fn zero_margin_needs_room_for_a_three_in_the_witness_set() {
+    // Both the top row and the last column need an extra gap in
+    // the first input. The 3 is their cheapest common partner.
+    let data = [
+        pad([[0, 0, 3], [1, 2, 0], [2, 1, 0]]),
+        pad([[1, 1, 1], [1, 1, 1], [1, 1, 1]]),
+        pad([[1, 1, 1], [0, 2, 1], [2, 0, 1]]),
+    ];
+    let expected = pad([[X; 3]; 3]);
+    witnesses(BOTH, &data, expected);
+    witnesses(BOTH, &data.map(transpose), transpose(expected));
+}

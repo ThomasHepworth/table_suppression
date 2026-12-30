@@ -23,8 +23,8 @@
 
 ## 0.3 · Reduce inconclusive results
 
-- [ ] Investigate repeated threshold counts and tied partners first. Compare 17 withheld workforce grids and three square stress cases against matched controls. Keep the fewest gaps, then smallest sum, then input order.
-- [ ] Validate any shortcut against independent enumeration and unchanged public outputs. Review limits on workload, recursion and memory. Keep failures closed.
+- [x] Investigate repeated threshold counts and tied partners first. Compare 17 withheld workforce grids and three square stress cases against matched controls. Keep the fewest gaps, then smallest sum, then input order.
+- [x] Validate any shortcut against independent enumeration and unchanged public outputs. Review limits on workload, recursion and memory. Keep failures closed.
 
 ## 0.4 · Protect related tables together
 

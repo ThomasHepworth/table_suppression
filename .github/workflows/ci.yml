@@ -72,6 +72,7 @@ jobs:
       - run: uv run --no-sync python .github/scripts/readme.py python
       - name: Expensive comparison against 40 synthetic cases
         run: uv run --no-sync python benchmarks/compare.py
+      - run: uv run --no-sync python benchmarks/witnesses.py
 
   r:
     needs: changes

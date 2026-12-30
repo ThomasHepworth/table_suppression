@@ -24,7 +24,7 @@ In the middle row, **15 − 9 − 4 = 2**. In the last row, A and B could be 2 a
 - **Check what a reader could deduce.** By default, every hidden cell must have at least two possible values. The check accounts for the totals and the way the software chose which cells to hide.
 - **Know when to stop.** If the engine cannot verify the result, it withholds the whole table and raises an error.
 
-In a [benchmark based on MoJ workforce statistics](https://github.com/ThomasHepworth/table_suppression/blob/main/benchmarks/README.md), TableSuppress verified **1,983 of 2,000 synthetic tables** and held 17 for review. We tested each table separately. Of 100 batches of 20, 83 completed without a referral.
+In a [benchmark based on MoJ workforce statistics](https://github.com/ThomasHepworth/table_suppression/blob/main/benchmarks/README.md), TableSuppress verified **1,984 of 2,000 synthetic tables** and held 16 for review. We tested each table separately. Of 100 batches of 20, 84 completed without a referral.
 
 ## Try it
 
