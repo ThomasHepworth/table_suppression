@@ -14,7 +14,7 @@
 | README, linked examples or frozen comparison inputs | Both interfaces and the shared cases |
 | Other Markdown documentation | Routing checks and the documentation build |
 
-Python and R each compile the engine for their own tests. The installed interfaces call the same Rust entry point. CI uses the locked Python development group in `pyproject.toml` and asks pak to resolve R dependencies from `DESCRIPTION`. Use `uv lock` after changing Python requirements and commit the resulting `uv.lock`.
+CI compiles the Rust engine separately for the Python and R source tests. The installed interfaces call the same Rust entry point. CI uses the locked Python development group in `pyproject.toml` and asks pak to resolve R dependencies from `DESCRIPTION`. Use `uv lock` after changing Python requirements and commit the resulting `uv.lock`.
 
 The slower tests have separate steps. Each runs when its suite is selected. The Python job also reports branch coverage and compares the 40 synthetic cases in the job summary.
 
@@ -40,7 +40,21 @@ For a manual test choose **Actions → Release → Run workflow**. The manual ru
 
 The build uses one runner per platform. Linux ARM64 builds only the Python wheel. Every other runner also reinstalls its R binary.
 
-Each wheel contains the Rust shared library loaded through ctypes. It is platform-specific and independent of the CPython extension ABI. The pipeline checks Linux compatibility with auditwheel and tests every wheel on Python 3.10 and 3.14. The R build links the same Rust source into its native library and reinstalls the binary to test it. Match the R version and platform in the filename. For other systems, including Linux systems with incompatible system libraries, use the source archive.
+Each wheel contains a platform-specific shared library loaded through ctypes. It is independent of the CPython extension ABI. We use auditwheel on Linux. After building, CI removes Rust and Cargo from the test PATH, installs `tablesuppress` by name from the local wheel directory with source builds disabled, and tests on Python 3.10 and 3.14.
+
+The R build links the same Rust engine into its native library. CI reinstalls the binary under its release filename and runs the R tests without Rust or Cargo on PATH. See the [Python](../API.md#install) and [R](../R_API.md#install) installation guides.
+
+### Choose a build
+
+Use the artifact names below when downloading a development build from Actions. The Ubuntu labels identify the build runners. Linux wheels also work on other distributions with a compatible glibc version. On macOS and Linux, match the R version and platform in the binary filename. On Windows, keep the standard `tablesuppress_<version>.zip` name so R recognises the package. Include the Windows R series in the release notes using the build log.
+
+| Platform | Python | R |
+|---|---|---|
+| Windows x64 | `python-windows-2025` | `r-windows-2025` |
+| macOS Apple Silicon | `python-macos-15` | `r-macos-15` |
+| macOS Intel | `python-macos-15-intel` | `r-macos-15-intel` |
+| Linux x64 | `python-ubuntu-24.04` | `r-ubuntu-24.04` |
+| Linux ARM64 | `python-ubuntu-24.04-arm` | No binary |
 
 ## Prepare the release notes
 
@@ -57,6 +71,8 @@ The Release workflow shows the matching notes in the version job summary. If onl
 Publishing the release starts the workflow. A tag push or draft alone does not publish packages. A failed build leaves the GitHub release visible. Inspect the failed job before retrying. If assets have already been uploaded, check them before removing or replacing anything.
 
 ## Enable PyPI when ready
+
+Publish only the five tested wheels to PyPI. Keep both source archives on GitHub Releases. This prevents pip from trying to compile Rust when a compatible wheel is unavailable. Test a clean install with `python -m pip install tablesuppress` after publication and update the development install links in the README and both API guides.
 
 Publishing is off by default. The publish job uses [Trusted Publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) with short-lived credentials and only runs on stable releases after GitHub assets are attached.
 

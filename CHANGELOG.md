@@ -4,6 +4,7 @@
 
 ### For analysts
 
+- Install the Python wheel or a matching R binary without installing Rust. Source builds still need the compiler.
 - Suppress small counts in Python and R with the same Rust engine. Choose which totals readers know, which totals to add, the threshold, how to handle zero, the placeholder and the minimum number of possible values.
 - Keep as many figures visible as possible. Break ties using the sum of the hidden counts, then input order. Withhold a result if the engine cannot verify the pattern.
 - Save settings in a reusable policy. Audit an existing redaction against its source, review the decision in either language or generate a private Python walkthrough.

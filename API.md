@@ -1,5 +1,21 @@
 # Python API
 
+## Install
+
+Use Python 3.10 or later. The wheel includes the compiled Rust engine and has no required third-party Python dependencies.
+
+Until the first release, sign in to GitHub and open the latest successful [Package builds](https://github.com/ThomasHepworth/table_suppression/actions/workflows/build.yml) run on `main`. Download the [Python artifact for your platform](docs/releases.md#choose-a-build) and unzip it. From the folder containing the wheel, run
+
+```sh
+python -m pip install --pre --no-index --find-links=. --only-binary=:all: tablesuppress
+```
+
+After the first PyPI release, use `python -m pip install tablesuppress`. For a uv project, use `uv add tablesuppress`.
+
+We build wheels for Windows x64, macOS on Intel and Apple Silicon, and Linux x64 and ARM64 with compatible glibc. If no wheel matches your system, pip stops. [Building from source](CONTRIBUTING.md#work-locally) requires Rust.
+
+## TableSuppression
+
 ```python
 TableSuppression(
     table, *,

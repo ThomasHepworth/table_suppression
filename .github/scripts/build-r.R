@@ -27,8 +27,14 @@ stopifnot(length(archive) == 1L)
 ext <- sub("^.*?[.](tar[.]gz|tgz|zip)$", "\\1", archive, perl = TRUE)
 series <- paste(R.version$major, strsplit(R.version$minor, ".", fixed = TRUE)[[1]][1], sep = ".")
 version <- packageVersion("tablesuppress", lib.loc = "../installed")
-name <- sprintf("tablesuppress_%s_R%s_%s.%s", version, series, R.version$platform, ext)
-stopifnot(file.rename(archive, name))
+# R for Windows derives the package name from the zip filename. It only
+# recognises the standard numeric version suffix, e.g. tablesuppress_0.1.0.zip.
+name <- archive
+if (.Platform$OS.type != "windows") {
+    name <- sprintf("tablesuppress_%s_R%s_%s.%s", version, series, R.version$platform, ext)
+    stopifnot(file.rename(archive, name))
+}
+message("Testing ", name, " with R ", series, " on ", R.version$platform)
 
 # Reinstall and use the binary without the Rust toolchain on PATH.
 paths <- strsplit(Sys.getenv("PATH"), .Platform$path.sep, fixed = TRUE)[[1]]

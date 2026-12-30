@@ -4,16 +4,31 @@ Use `suppress_table()` with a table of non-negative whole counts. It returns a n
 
 ## Install
 
-You need R 4.1 or later, a Rust compiler (1.70 or later), GNU make and the usual C toolchain for R packages. On Windows use 64-bit Rtools for your R version and install the Rust GNU target with `rustup target add x86_64-pc-windows-gnu`.
+The R binary includes the compiled Rust engine. The package requires R 4.1 or later. Base R is sufficient for matrices, data frames and lists.
 
-With `remotes` installed, run
+1. Run `R.version.string` and `R.version$platform` to check your R version and platform.
+2. Until the first release, sign in to GitHub and open the latest successful [Package builds](https://github.com/ThomasHepworth/table_suppression/actions/workflows/build.yml) run on `main`. Download the [R artifact for your platform](docs/releases.md#choose-a-build) and unzip the outer archive once.
+3. On Windows, keep the original `tablesuppress_<version>.zip` filename. On macOS and Linux, match the R series and platform in the filename, for example `_R4.6_x86_64-pc-linux-gnu`. The shorter `tablesuppress_<version>.tar.gz` is the source package.
+
+### Windows and macOS
+
+Run this in R and select the inner `.zip` on Windows or `.tgz` on macOS.
 
 ```r
-remotes::install_github("ThomasHepworth/table_suppression")
-library(tablesuppress)
+install.packages(file.choose(), repos = NULL, type = "binary")
 ```
 
-For a local checkout run `R CMD INSTALL .` at the repository root. The installed package includes the engine. There are no required R package dependencies beyond base R.
+Once a matching binary is available on CRAN, you can use `install.packages("tablesuppress", type = "binary")`.
+
+### Linux
+
+On compatible x64 systems, run this in a terminal from the directory containing the matching Linux binary.
+
+```sh
+R CMD INSTALL tablesuppress_*_R*_x86_64-pc-linux-gnu.tar.gz
+```
+
+Prebuilt packages target specific R versions and platforms. For other configurations, [building from source](CONTRIBUTING.md#work-locally) requires Rust and the R build tools.
 
 ## Suppress a table
 

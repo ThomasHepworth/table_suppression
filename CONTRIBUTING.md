@@ -4,7 +4,11 @@ Bring a small, synthetic grid and describe the public totals and the protection 
 
 ## Work locally
 
-Install Rust, a linker, R build tools and uv. Run the Python and Rust checks from the repository root.
+The [Python wheel](API.md#install) and [R binary](R_API.md#install) already contain the compiled engine. Installing from a checkout or directly from GitHub builds it locally.
+
+For Python source builds, install Rust 1.70 or later and a linker. For R, also install GNU make and the usual C toolchain for R packages. On Windows use 64-bit Rtools for your R version and install the Rust GNU target with `rustup target add x86_64-pc-windows-gnu`.
+
+To install from a local checkout use `python -m pip install .` or `R CMD INSTALL .`. For the development environment, install uv and run the Python and Rust checks from the repository root.
 
 ```sh
 uv sync --locked --all-extras --no-editable

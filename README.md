@@ -1,6 +1,6 @@
 # TableSuppress
 
-`tablesuppress` applies primary and secondary suppression to tables of counts in [Python](https://github.com/ThomasHepworth/table_suppression/blob/main/API.md) and [R](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md). Both packages use the same Rust engine.
+`tablesuppress` applies primary and secondary suppression to tables of counts in [Python](https://github.com/ThomasHepworth/table_suppression/blob/main/API.md) and [R](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md). Both packages ship with the compiled engine. You don't need to install Rust to use a binary.
 
 ![Counts of 2 or less are replaced with the suppression marker. The row total still reveals Central’s 2. Suppressing three more counts leaves at least two possible values for each hidden count.](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.gif)
 
@@ -10,11 +10,9 @@ Pass in a table of non-negative whole numbers, without totals, subtotals or perc
 
 ### Python
 
-Use Python 3.10 or later with Rust 1.70 or later and a linker. You can pass in a list of rows, a pandas or Polars DataFrame, or a DuckDB relation.
+[Install the Python wheel](https://github.com/ThomasHepworth/table_suppression/blob/main/API.md#install) for Python 3.10 or later. You can pass in a list of rows, a pandas or Polars DataFrame, or a DuckDB relation.
 
-```sh
-python -m pip install "git+https://github.com/ThomasHepworth/table_suppression.git@main"
-```
+Once the package is on PyPI, use `python -m pip install tablesuppress`.
 
 ```python
 from tablesuppress import TableSuppression
@@ -32,9 +30,7 @@ print(public)
 
 ### R
 
-Use R 4.1 or later with Rust 1.70 or later, GNU make and the [R build tools](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md#install). You can use a matrix, data frame, list of rows, Polars data frame or DuckDB-backed table.
-
-Install with `remotes::install_github("ThomasHepworth/table_suppression")`.
+[Install the binary for your R version](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md#install). You can use a matrix, data frame, list of rows, Polars data frame or DuckDB-backed table.
 
 ```r
 library(tablesuppress)

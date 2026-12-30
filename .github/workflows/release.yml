@@ -56,10 +56,15 @@ jobs:
               sources+=("$file")
             fi
           done
-          binaries=(tablesuppress_*_R*)
+          windows=(tablesuppress_*.zip)
+          macos=(tablesuppress_*_R*.tgz)
+          linux=(tablesuppress_*_R*.tar.gz)
+          test "${#windows[@]}" -eq 1
+          test "${#macos[@]}" -eq 2
+          test "${#linux[@]}" -eq 1
+          binaries=("${windows[@]}" "${macos[@]}" "${linux[@]}")
           test "${#wheels[@]}" -eq 5
           test "${#sources[@]}" -eq 2
-          test "${#binaries[@]}" -eq 4
           sha256sum -- "${wheels[@]}" "${sources[@]}" "${binaries[@]}" > SHA256SUMS
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
             "${wheels[@]}" "${sources[@]}" "${binaries[@]}" SHA256SUMS
