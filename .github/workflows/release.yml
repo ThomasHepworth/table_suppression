@@ -82,4 +82,6 @@ jobs:
         with:
           version: '0.13.15'
           enable-cache: false
-      - run: uv publish --trusted-publishing always dist/*.whl dist/*.tar.gz
+      # Keep the source archive on GitHub so pip cannot fall back to a Rust build.
+      - name: Publish the tested wheels to PyPI
+        run: uv publish --trusted-publishing always dist/*.whl

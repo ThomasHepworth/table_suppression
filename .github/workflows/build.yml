@@ -47,13 +47,22 @@ jobs:
           else
             cp dist/*.whl wheelhouse/
           fi
-      - name: Test the wheel on two Python versions without building from source
+      - name: Install by package name and test without Rust on Python 3.10 and 3.14
         run: |
           wheels=(wheelhouse/*.whl)
           test "${#wheels[@]}" -eq 1
+          # Limit PATH only for this step. The subsequent R build needs Rust.
+          IFS=: read -r -a dirs <<< "$PATH"
+          PATH=""
+          for dir in "${dirs[@]}"; do
+            if [[ ! -x "$dir/rustc" && ! -x "$dir/cargo" ]]; then
+              PATH="${PATH:+$PATH:}$dir"
+            fi
+          done
           for version in 3.10 3.14; do
-            uv run --no-project --isolated --no-index --python "$version" \
-              --with "${wheels[0]}" python -I .github/scripts/smoke.py
+            uv run --no-project --isolated --no-index --no-build --python "$version" \
+              --find-links wheelhouse --prerelease allow --with tablesuppress \
+              python -I .github/scripts/smoke.py
           done
       - if: matrix.os == 'ubuntu-24.04'
         run: cp dist/*.tar.gz wheelhouse/

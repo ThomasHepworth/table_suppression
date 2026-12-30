@@ -4,13 +4,17 @@ import subprocess
 import sys
 from importlib.metadata import distribution
 from platform import machine
+from shutil import which
 
 from tablesuppress import SuppressionPolicy, TableSuppression, UnsafeTable
 from tablesuppress.experimental import LinkedTables
 
+assert which("rustc") is None and which("cargo") is None
+package = distribution("tablesuppress")
+suffix = ".pyd" if sys.platform == "win32" else ".so"
+lib = package.locate_file("tablesuppress/_engine" + suffix)
+assert lib.is_file(), lib
 if sys.platform == "darwin":
-    package = distribution("tablesuppress")
-    lib = package.locate_file("tablesuppress/_engine.so")
     arch = subprocess.check_output(["lipo", "-archs", lib], text=True).strip()
     assert arch == machine()
     tags = [line for line in package.read_text("WHEEL").splitlines() if line.startswith("Tag:")]

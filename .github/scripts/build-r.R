@@ -23,12 +23,27 @@ run_r("INSTALL", "--build", "--preclean", "--library=../installed",
 archive <- list.files(pattern = "^tablesuppress_.*[.](zip|tgz|tar[.]gz)$")
 stopifnot(length(archive) == 1L)
 
-# Reinstall the built archive and exercise the actual binary in isolation.
+# Use the same filename that will be on the GitHub release.
+ext <- sub("^.*?[.](tar[.]gz|tgz|zip)$", "\\1", archive, perl = TRUE)
+series <- paste(R.version$major, strsplit(R.version$minor, ".", fixed = TRUE)[[1]][1], sep = ".")
+version <- packageVersion("tablesuppress", lib.loc = "../installed")
+name <- sprintf("tablesuppress_%s_R%s_%s.%s", version, series, R.version$platform, ext)
+stopifnot(file.rename(archive, name))
+
+# Reinstall and use the binary without the Rust toolchain on PATH.
+paths <- strsplit(Sys.getenv("PATH"), .Platform$path.sep, fixed = TRUE)[[1]]
+tools <- c("rustc", "cargo")
+for (tool in tools) {
+    exe <- if (.Platform$OS.type == "windows") paste0(tool, ".exe") else tool
+    paths <- paths[!file.exists(file.path(paths, exe))]
+}
+Sys.setenv(PATH = paste(paths, collapse = .Platform$path.sep))
+stopifnot(!any(nzchar(Sys.which(tools))))
 testlib <- normalizePath("../testlib")
 if (identical(.Platform$pkgType, "source")) {
-    run_r("INSTALL", "--library=../testlib", archive)
+    run_r("INSTALL", "--library=../testlib", name)
 } else {
-    install.packages(archive, lib = testlib, repos = NULL, type = "binary")
+    install.packages(name, lib = testlib, repos = NULL, type = "binary")
 }
 .libPaths(c(testlib, .libPaths()))
 stopifnot(normalizePath(dirname(find.package("tablesuppress"))) == testlib)
@@ -36,11 +51,7 @@ for (script in c("r-api.R", "review.R", "linked.R")) {
     source(file.path(root, "tests", script), local = new.env())
 }
 
-ext <- sub("^.*?[.](tar[.]gz|tgz|zip)$", "\\1", archive, perl = TRUE)
-series <- paste(R.version$major, strsplit(R.version$minor, ".", fixed = TRUE)[[1]][1], sep = ".")
-name <- sprintf("tablesuppress_%s_R%s_%s.%s", packageVersion("tablesuppress"),
-                series, R.version$platform, ext)
-stopifnot(file.copy(archive, file.path(root, "release", name)))
+stopifnot(file.copy(name, file.path(root, "release", name)))
 if (Sys.info()[["sysname"]] == "Linux") {
     stopifnot(file.copy(file.path("..", source_file), file.path(root, "release")))
 }
