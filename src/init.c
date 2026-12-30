@@ -24,7 +24,24 @@ static SEXP ts_mask(SEXP config, SEXP data) {
     return status ? Rf_ScalarInteger(status) : mask;
 }
 
+extern void ts_audit_v1(const int32_t *, const int32_t *, const int32_t *,
+                        int32_t *, int32_t *);
+
+static SEXP ts_bounds(SEXP config, SEXP data, SEXP gaps) {
+    if (TYPEOF(config) != INTSXP || XLENGTH(config) != 8 ||
+        TYPEOF(data) != INTSXP || XLENGTH(data) != INTEGER(config)[0] ||
+        TYPEOF(gaps) != LGLSXP || XLENGTH(data) != XLENGTH(gaps) ||
+        XLENGTH(data) < 1 || XLENGTH(data) > 1000000)
+        Rf_error("Invalid audit buffers");
+    SEXP out = PROTECT(Rf_allocVector(INTSXP, 2 * XLENGTH(data)));
+    int32_t status = -1;
+    ts_audit_v1(INTEGER(config), INTEGER(data), LOGICAL(gaps), INTEGER(out), &status);
+    UNPROTECT(1);
+    return status ? Rf_ScalarInteger(status) : out;
+}
+
 static const R_CallMethodDef calls[] = {
+    {"ts_bounds", (DL_FUNC) &ts_bounds, 3},
     {"ts_mask", (DL_FUNC) &ts_mask, 2},
     {NULL, NULL, 0}
 };

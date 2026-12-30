@@ -45,6 +45,7 @@ impl Policy {
         v != self.rows && v != self.nodes() - 1
     }
 }
+mod audit;
 mod flow;
 mod large;
 mod search;
@@ -77,6 +78,31 @@ fn suppress(p: &Policy, x: &[i64], preview: bool) -> Result<Mask> {
     exact(p, x)
 }
 
+fn parse(words: [i32; 8]) -> Result<(usize, Policy, bool)> {
+    let [n, r, c, axes, t, z, min, preview] = words;
+    if !(1..=1_000_000).contains(&n)
+        || r <= 0
+        || c <= 0
+        || r.checked_mul(c) != Some(n)
+        || !(0..=3).contains(&axes)
+        || t < 0
+        || !(0..=1).contains(&z)
+        || !(2..=100).contains(&min)
+        || !(0..=1).contains(&preview)
+    {
+        return Err(INVALID);
+    }
+    let p = Policy {
+        rows: r as usize,
+        cols: c as usize,
+        axes,
+        threshold: t as i64,
+        zero: z == 1,
+        width: min as i64 - 1,
+    };
+    Ok((n as usize, p, preview == 1))
+}
+
 /// # Safety
 /// Provide disjoint buffers of eight configuration words, n counts,
 /// n writable mask words and one writable status word, all signed 32-bit.
@@ -96,36 +122,16 @@ pub unsafe extern "C" fn ts_v1(
         return;
     }
     *status = std::panic::catch_unwind(|| -> Result<()> {
-        let [n, r, c, axes, t, z, min, preview] = *(config as *const [i32; 8]);
-        if !(1..=1_000_000).contains(&n)
-            || r <= 0
-            || c <= 0
-            || r.checked_mul(c) != Some(n)
-            || !(0..=3).contains(&axes)
-            || t < 0
-            || !(0..=1).contains(&z)
-            || !(2..=100).contains(&min)
-            || !(0..=1).contains(&preview)
-        {
-            return Err(INVALID);
-        }
-        let p = Policy {
-            rows: r as usize,
-            cols: c as usize,
-            axes,
-            threshold: t as i64,
-            zero: z == 1,
-            width: min as i64 - 1,
-        };
-        let x: Vec<i64> = std::slice::from_raw_parts(data, n as usize)
+        let (n, p, preview) = parse(*(config as *const [i32; 8]))?;
+        let x: Vec<i64> = std::slice::from_raw_parts(data, n)
             .iter()
             .map(|&v| v as i64)
             .collect();
         if x.iter().any(|&v| v < 0) {
             return Err(INVALID);
         }
-        let mask = suppress(&p, &x, preview == 1)?;
-        let dst = std::slice::from_raw_parts_mut(out, n as usize);
+        let mask = suppress(&p, &x, preview)?;
+        let dst = std::slice::from_raw_parts_mut(out, n);
         dst.fill(0);
         for k in mask {
             dst[k] = 1

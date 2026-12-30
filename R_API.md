@@ -109,3 +109,15 @@ review <- tryCatch(
 ```
 
 Keep a refused or inconclusive table out of the release. The [same limits](API.md#limits) apply in both languages. Check linked publications and outside information separately.
+
+## Review privately
+
+```r
+x <- matrix(c(1, 7, 7), nrow = 1)
+p <- suppression_policy(known_totals = "row")
+review <- explain_suppression(x, policy = p)
+audit <- audit_table(x, matrix(c(NA, 7, 7), nrow = 1), policy = p)
+stopifnot(audit$status == "unsafe", audit$cells$maximum == 1)
+```
+
+Use the complete original and a candidate in identical position order including any requested totals. Check labels separately. Only `verified` reproduces the full decision. Keep all diagnostic values private. The [audit statuses and bounds](API.md#reuse-settings-and-review-a-proposed-table) apply to both languages.

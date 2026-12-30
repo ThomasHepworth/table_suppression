@@ -9,7 +9,7 @@ all: $(SHLIB)
 .INTERMEDIATE: $(RUSTLIB)
 $(SHLIB): $(RUSTLIB)
 
-$(RUSTLIB): ../engine/lib.rs ../engine/search.rs ../engine/replay.rs ../engine/flow.rs ../engine/large.rs
+$(RUSTLIB): ../engine/lib.rs ../engine/search.rs ../engine/replay.rs ../engine/flow.rs ../engine/large.rs ../engine/audit.rs
 	rustc --edition 2021 --crate-name tablesuppress_engine --crate-type staticlib -O -C lto -C codegen-units=1 -C relocation-model=pic $(RUST_TARGET) ../engine/lib.rs -o $@
 
 clean:

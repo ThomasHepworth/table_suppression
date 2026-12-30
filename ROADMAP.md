@@ -17,9 +17,9 @@
 
 ## 0.2 · Explain and audit
 
-- [ ] Reuse a validated suppression policy across tables in either language.
-- [ ] Give reviewers a private account of the primary and additional gaps, hidden sum, effective settings and decision. Illustrate it on a small example.
-- [ ] Check an existing redaction against its source. Report exact arithmetic bounds, visible sensitive counts and mismatches. Distinguish arithmetic uncertainty from reproducing the engine's fully verified decision.
+- [x] Reuse a validated suppression policy across tables in either language.
+- [x] Give reviewers a private account of the primary and additional gaps, hidden sum, effective settings and decision. Illustrate it on a small example.
+- [x] Check an existing redaction against its source. Report exact arithmetic bounds, visible sensitive counts and mismatches. Distinguish arithmetic uncertainty from reproducing the engine's fully verified decision.
 
 ## 0.3 · Reduce inconclusive results
 

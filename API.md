@@ -84,3 +84,33 @@ The full search can be exponential. The limits count operations and levels of re
 Handle `UnsafeTable` by withholding the result. Its subtype `SearchLimitReached` means the search was inconclusive. Invalid inputs raise `ValueError` or `TypeError`. Do not automatically retry with weaker settings.
 
 The checks concern individual cells. They do not cover linked releases, extra subtotal equations, structural zeros, known contributors, inferred attributes or the probability of a guess. No file handling is included.
+
+## Reuse settings and review a proposed table
+
+```python
+from tablesuppress import SuppressionPolicy, TableSuppression
+
+policy = SuppressionPolicy(threshold=2, known_totals="row")
+table = TableSuppression([[1, 7, 7]], policy=policy)
+public = table.suppress()
+decision = table.explain()
+check = table.audit([[None, 7, 7]])
+assert check["status"] == "unsafe"
+assert check["cells"][0]["minimum"] == check["cells"][0]["maximum"] == 1
+```
+
+A policy is immutable. Constructor keywords override it for one object. Suppression keywords apply only to that call. The private explanation includes the effective policy, counts of primary and additional gaps and the sum of the hidden counts. After a verified call, `table.walkthrough()` returns a private, offline HTML string showing the actual counts, the primary gaps, the additional gaps and the final pattern. It uses numbered rows and columns and a uniform [c] marker. It embeds original values even on the final slide. Never publish it.
+
+`table.audit(candidate, placeholder=...)` requires the original, the same selected row and column order and exactly the totals requested by the constructor. It checks values by position. Verify labels separately. Use the constructor policy of the release being reviewed, including any one-off overrides. An audit leaves the last suppression unchanged.
+
+The private result lists one-based positions, exposed sensitive values by position and arithmetic minimum and maximum counts. These endpoints use only non-negative 32-bit integer counts, visible values and declared totals. They ignore the choice of gaps. Only `verified` means the full engine reproduced the proposed pattern.
+
+| Status | Action |
+|---|---|
+| verified | Review the scope and related publications before release. |
+| unsafe | A primary is visible or the arithmetic range is too narrow. Withhold. |
+| arithmetic_only | The counts vary enough arithmetically but the engine chose different gaps. Withhold. |
+| unverified | The engine refused. Withhold. |
+| limit | Selection was inconclusive. Withhold. |
+
+An invalid shape or changed value raises an error. Joint arithmetic audits with more than 2,048 gaps or more than four million gap–vertex pairs raise `SearchLimitReached` without partial output. Do not infer another publisher’s original counts from this tool.

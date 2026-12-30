@@ -1,12 +1,13 @@
 """User-facing policy, presentation and result state."""
 import warnings
 from copy import deepcopy
+from dataclasses import asdict, dataclass
 from html import escape
 from numbers import Integral
 from types import MappingProxyType
 
 from ._adapters import _backend, _Input, _render
-from ._native import SearchLimitReached, UnsafeTable, _mask
+from ._native import SearchLimitReached, UnsafeTable, _bounds, _mask
 
 _UNSET = object()
 _AXES = {"none": 0, "row": 1, "column": 2, "both": 3}
@@ -43,6 +44,45 @@ def _policy(threshold, suppress_zero, min_values, known_totals, add_totals, plac
     )
 
 
+@dataclass(frozen=True, kw_only=True)
+class SuppressionPolicy:
+    """Immutable settings that can be shared by independent tables."""
+
+    threshold: int = 2
+    suppress_zero: bool = True
+    min_values: int = 2
+    known_totals: str = "both"
+    add_totals: str = "none"
+    placeholder: str | int | None = None
+
+    def __post_init__(self):
+        for key, value in _policy(**asdict(self)).items():
+            object.__setattr__(self, key, value)
+
+
+def _totals(body, add):
+    rows = [list(row) for row in body]
+    if add & 1:
+        for row in rows:
+            row.append(sum(row))
+    if add & 2:
+        rows.append([sum(col) for col in zip(*rows)])
+    return rows
+
+
+def _primary(value, opts):
+    return value <= opts["threshold"] and (opts["suppress_zero"] or value > 0)
+
+
+def _matches(value, marker, backend):
+    if marker is None:
+        if backend == "pandas":
+            import pandas as pd
+            return bool(pd.isna(value))
+        return value is None
+    return value is not None and bool(value == marker)
+
+
 class TableSuppression:
     """Take a private snapshot of one table of nonnegative integer counts.
 
@@ -50,11 +90,16 @@ class TableSuppression:
     totals sum down each column. The original is visible in repr().
     """
 
-    def __init__(self, table, *, threshold=2, suppress_zero=True, min_values=2,
-                 known_totals="both", add_totals="none", count_columns=None,
-                 placeholder=None):
-        self._defaults = _policy(threshold, suppress_zero, min_values,
-                                 known_totals, add_totals, placeholder)
+    def __init__(self, table, *, threshold=_UNSET, suppress_zero=_UNSET, min_values=_UNSET,
+                 known_totals=_UNSET, add_totals=_UNSET, count_columns=None,
+                 placeholder=_UNSET, policy=None):
+        if policy is not None and not isinstance(policy, SuppressionPolicy):
+            raise TypeError("Use a SuppressionPolicy")
+        overrides = dict(threshold=threshold, suppress_zero=suppress_zero, min_values=min_values,
+                         known_totals=known_totals, add_totals=add_totals, placeholder=placeholder)
+        defaults = asdict(policy or SuppressionPolicy())
+        defaults.update({k: v for k, v in overrides.items() if v is not _UNSET})
+        self._defaults = _policy(**defaults)
         self._result = None
         self._report = {"status": "not_run"}
         self._source = _Input(table, count_columns)
@@ -135,12 +180,7 @@ class TableSuppression:
         axes = add | _AXES[opts["known_totals"]]
         backend = _backend(output, self._source.kind)
         names, index = self._source.output_labels(backend, add)
-        rows = [list(row) for row in self._rows]
-        if add & 1:
-            for row in rows:
-                row.append(sum(row))
-        if add & 2:
-            rows.append([sum(col) for col in zip(*rows)])
+        rows = _totals(self._rows, add)
         self._report.update(policy=opts, suppression=suppression, output=backend)
         try:
             if not preview:
@@ -158,6 +198,11 @@ class TableSuppression:
             self._report["status"] = "refused"
             raise
         marker = opts["placeholder"]
+        if not preview:
+            flat = [value for row in self._rows for value in row]
+            primary = sum(_primary(value, opts) for value in flat)
+            self._report.update(primary_cells=primary, additional_cells=sum(mask) - primary,
+                                hidden_sum=sum(v for v, h in zip(flat, mask) if h))
         for k, hide in enumerate(mask):
             if hide:
                 i, j = divmod(k, len(self._columns))
@@ -172,3 +217,82 @@ class TableSuppression:
         if not preview:
             self._result = public
         return result
+
+    def explain(self):
+        """Return a private decision summary for the latest verified result."""
+        if self._result is None:
+            raise NoVerifiedResult("Run full suppression successfully first")
+        return self.report
+
+    def walkthrough(self):
+        """Generate a standalone, private HTML summary. Never publish this file."""
+        from ._walkthrough import _html
+
+        report = self.explain()
+        opts = report["policy"]
+        public = self._result[0]
+        primary, gaps = [], []
+        for i, row in enumerate(self._rows):
+            for j, value in enumerate(row):
+                primary.append(_primary(value, opts))
+                gaps.append(public[i][j] == opts["placeholder"])
+        return _html(self._rows, gaps, report, primary)
+
+    def audit(self, suppressed_table, *, placeholder=_UNSET):
+        """Privately check a candidate against this original and its constructor settings.
+
+        Return one-based positions and arithmetic bounds, plus the separate outcome
+        of reproducing the full decision. Never update the last release.
+        """
+        opts = self._defaults.copy()
+        if placeholder is not _UNSET:
+            opts["placeholder"] = placeholder
+        opts = _policy(**opts)
+        candidate = _Input(suppressed_table, None)
+        marker = opts["placeholder"]
+        add = _AXES[opts["add_totals"]]
+        axes = add | _AXES[opts["known_totals"]]
+        original = _totals(self._rows, add)
+        values = list(candidate.records())
+        if len(values) != len(original) or any(len(row) != len(original[0]) for row in values):
+            raise ValueError("Candidate shape must match the selected counts and requested totals")
+        nr, nc = len(self._rows), len(self._columns)
+        mask, exposed = [], []
+        for i, row in enumerate(values):
+            for j, value in enumerate(row):
+                count = original[i][j]
+                body = i < nr and j < nc
+                gap = _matches(value, marker, candidate.kind)
+                if gap and not body:
+                    raise ValueError("An added total cannot be hidden")
+                if not gap:
+                    if isinstance(value, str):
+                        matches = value == str(count)
+                    elif isinstance(value, float):
+                        matches = value.is_integer() and value == count
+                    else:
+                        matches = _integer(value, high=2**53) == count
+                    if not matches:
+                        raise ValueError("A visible count or total differs from the source")
+                    if _primary(count, opts):
+                        exposed.append((i + 1, j + 1))
+                if body:
+                    mask.append(gap)
+        bounds = _bounds(self._rows, mask, axes)
+        cells = []
+        for k, (low, high) in enumerate(bounds):
+            if mask[k]:
+                cells.append(dict(row=k // nc + 1, column=k % nc + 1,
+                                  minimum=low, maximum=high))
+        if exposed or any(c["maximum"] - c["minimum"] + 1 < opts["min_values"] for c in cells):
+            status = "unsafe"
+        else:
+            try:
+                chosen = _mask(self._rows, axes, opts["threshold"], opts["suppress_zero"],
+                               opts["min_values"], False)
+                status = "verified" if tuple(mask) == chosen else "arithmetic_only"
+            except SearchLimitReached:
+                status = "limit"
+            except UnsafeTable:
+                status = "unverified"
+        return dict(status=status, cells=cells, exposed=exposed)

@@ -24,7 +24,7 @@ impl<'a> Network<'a> {
     fn ceiling(&self, k: usize) -> i64 {
         self.upper.map_or(MAX, |bounds| bounds[k])
     }
-    fn change(&self, k: usize, dir: i64, limit: i64) -> (i64, BTreeMap<usize, i64>) {
+    pub(super) fn change(&self, k: usize, dir: i64, limit: i64) -> (i64, BTreeMap<usize, i64>) {
         let (a, b) = self.p.ends(k);
         let (s, t) = if dir == 1 { (b, a) } else { (a, b) };
         let cap = limit.min(if dir > 0 {

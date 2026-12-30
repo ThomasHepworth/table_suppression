@@ -1,3 +1,5 @@
 useDynLib(tablesuppress, .registration = TRUE, .fixes = "C_")
 export(suppress_table)
 export(suppression_policy)
+export(audit_table)
+export(explain_suppression)

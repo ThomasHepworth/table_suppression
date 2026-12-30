@@ -90,5 +90,10 @@ suppress_table <- function(table, ..., suppression = "full",
     if (!return_report) return(public)
     if (!preview) report$status <- "verified"
     report$hidden_cells <- sum(hidden)
+    if (!preview) {
+        report$primary_cells <- sum(.primary(input$x, p))
+        report$additional_cells <- report$hidden_cells - report$primary_cells
+        report$hidden_sum <- sum(input$x[hidden])
+    }
     list(table = public, report = report)
 }

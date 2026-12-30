@@ -3,11 +3,12 @@ from ._table import (
     NoVerifiedResult,
     PrimaryOnlyWarning,
     SearchLimitReached,
+    SuppressionPolicy,
     TableSuppression,
     UnsafeTable,
 )
 
 __all__ = [
-    "TableSuppression", "PrimaryOnlyWarning", "UnsafeTable",
+    "SuppressionPolicy", "TableSuppression", "PrimaryOnlyWarning", "UnsafeTable",
     "SearchLimitReached", "NoVerifiedResult",
 ]
