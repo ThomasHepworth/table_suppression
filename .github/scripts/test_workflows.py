@@ -63,6 +63,17 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(len(versions), 1, "Use the same version in builds and CI")
             self.assertRegex(next(iter(versions)), VERSION)
 
+    def test_runner_labels(self):
+        for path, job in steps():
+            label = job.get("runs-on")
+            if label:
+                labels = job["strategy"]["matrix"]["os"] if label == "${{ matrix.os }}" else [label]
+                for runner in labels:
+                    with self.subTest(path=path, runner=runner):
+                        self.assertRegex(
+                            runner, r"^(ubuntu|macos|windows)-\d+(?:\.\d+)?(?:-arm|-intel)?$"
+                        )
+
     def test_trusted_publisher(self):
         workflow = read_yaml(GITHUB / "workflows" / "release.yml")
         self.assertEqual(workflow["on"]["release"]["types"], ["published"])

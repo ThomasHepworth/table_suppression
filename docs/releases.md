@@ -51,7 +51,7 @@ Use the artifact names below when downloading a development build from Actions. 
 | Platform | Python | R |
 |---|---|---|
 | Windows x64 | `python-windows-2025` | `r-windows-2025` |
-| macOS Apple Silicon | `python-macos-15` | `r-macos-15` |
+| macOS Apple Silicon | `python-macos-26` | `r-macos-26` |
 | macOS Intel | `python-macos-15-intel` | `r-macos-15-intel` |
 | Linux x64 | `python-ubuntu-24.04` | `r-ubuntu-24.04` |
 | Linux ARM64 | `python-ubuntu-24.04-arm` | No binary |
