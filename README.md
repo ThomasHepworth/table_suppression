@@ -2,28 +2,9 @@
 
 `tablesuppress` applies primary and secondary suppression to tables of counts in [Python](https://github.com/ThomasHepworth/table_suppression/blob/main/API.md) and [R](https://github.com/ThomasHepworth/table_suppression/blob/main/R_API.md). You can suppress across rows, down columns or both. The two packages use the same Rust code.
 
-## How does it work?
-
-Say we want to publish the number of people who left each team, broken down by reason (A, B or C). Our rule is to suppress counts of 2 or fewer, so we replace them with `[c]`.
-
-| Team | A | B | C | Total |
-|---|---:|---:|---:|---:|
-| North | 5 | [c] | 25 | 31 |
-| Central | [c] | 9 | 4 | 15 |
-| South | [c] | 5 | 3 | 9 |
-| Total | 8 | 15 | 32 | 55 |
-
-That's the **primary suppression** done. We can still work out all three missing figures, though. Take Central, for example. We know 15 people left, so the figure for A must be 15 − 9 − 4 = 2.
-
-We need to suppress at least one more figure in each row. This is **secondary suppression**.
-
-If you're doing this by hand, you might pick the 4 in Central as it's smaller than the 9. That works for the row, but now there's only one missing figure in column C. We're back where we started (32 − 25 − 3 = 4).
-
-The package picks the **9**. We need a second suppression in column B anyway, as we've already suppressed the 1 for North.
-
 ![Three small counts are hidden. The totals reveal them, so TableSuppress hides three more counts and checks the result.](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.gif)
 
-[Download the step-by-step example](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.html) and open it in your browser to pause or step backwards.
+[Download the step-by-step example (HTML)](https://raw.githubusercontent.com/ThomasHepworth/table_suppression/main/examples/suppression.html)
 
 ## Using the package
 
