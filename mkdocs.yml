@@ -17,6 +17,7 @@ nav:
   - Get started: index.md
   - Python: API.md
   - R: R_API.md
+  - Linked tables (experimental): linked.md
   - Benchmarks: workforce.md
   - Design decisions: decisions.md
   - Roadmap: ROADMAP.md

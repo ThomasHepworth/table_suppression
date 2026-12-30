@@ -121,3 +121,5 @@ stopifnot(audit$status == "unsafe", audit$cells$maximum == 1)
 ```
 
 Use the complete original and a candidate in identical position order including any requested totals. Check labels separately. Only `verified` reproduces the full decision. Keep all diagnostic values private. The [audit statuses and bounds](API.md#reuse-settings-and-review-a-proposed-table) apply to both languages.
+
+See [experimental linked tables](docs/linked.md) to evaluate a collection with explicitly shared counts.

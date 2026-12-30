@@ -103,7 +103,7 @@ Python accepts lists, pandas, Polars and DuckDB. R accepts matrices, data frames
 
 ## Before you publish
 
-**This alpha checks one table at a time.** If one table reports 5 people across A, B and C and another reports 3 across B and C, readers can work out that A contains 2. Review related tables, subtotals and earlier releases together.
+**Standard suppression checks one table at a time.** If one table reports 5 people across A, B and C and another reports 3 across B and C, readers can work out that A contains 2. Review related tables, subtotals and earlier releases together. The [experimental linked-table checker](https://github.com/ThomasHepworth/table_suppression/blob/main/docs/linked.md) covers small grids with explicit shared counts.
 
 Keep original data, primary-only previews and diagnostic reports private. Displaying the Python `table` object shows the original counts. If a check reaches its search limit, hold the table for review.
 

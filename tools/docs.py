@@ -23,7 +23,7 @@ def main():
             for prefix in (REPO, ASSET, "../"):
                 body = body.replace("](" + prefix, "](")
             for path, dest in (("README.md", "index.md"), ("benchmarks/README.md", "workforce.md"),
-                               ("docs/releases.md", "releases.md"), ("tests/", REPO + "tests/"),
+                               ("docs/releases.md", "releases.md"), ("docs/linked.md", "linked.md"), ("tests/", REPO + "tests/"),
                                (".github/", REPO + ".github/")):
                 body = body.replace("](" + path, "](" + dest)
             (docs / name).write_text(body, encoding="utf-8")

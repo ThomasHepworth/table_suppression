@@ -56,3 +56,20 @@ def _bounds(rows, mask, axes):
     _binding("ts_audit_v1", 5)(config, data, gaps, out, ct.byref(status))
     _check(status.value)
     return list(zip(out[::2], out[1::2]))
+
+
+def _linked_mask(grids, labels, axes, threshold, zero, minimum):
+    shapes = [(len(rows), len(rows[0])) for rows in grids]
+    n = sum(r * c for r, c in shapes)
+    if n > 64:
+        raise SearchLimitReached("Linked collections support up to 64 displayed body cells")
+    if len(labels) != n:
+        raise ValueError("Expected a link ID for each cell")
+    cfg = (ct.c_int32 * 6)(n, len(shapes), axes, threshold, zero, minimum)
+    dims = (ct.c_int32 * (2 * len(shapes)))(*(x for shape in shapes for x in shape))
+    values = (ct.c_int32 * n)(*(x for rows in grids for row in rows for x in row))
+    ids = (ct.c_int32 * n)(*labels)
+    hidden, status = (ct.c_int32 * n)(), ct.c_int32(-1)
+    _binding("ts_linked_v1", 6)(cfg, dims, values, ids, hidden, ct.byref(status))
+    _check(status.value)
+    return tuple(bool(v) for v in hidden)

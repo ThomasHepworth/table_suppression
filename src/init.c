@@ -40,7 +40,26 @@ static SEXP ts_bounds(SEXP config, SEXP data, SEXP gaps) {
     return status ? Rf_ScalarInteger(status) : out;
 }
 
+extern void ts_linked_v1(const int32_t *, const int32_t *, const int32_t *,
+                         const int32_t *, int32_t *, int32_t *);
+
+static SEXP ts_linked(SEXP config, SEXP dims, SEXP data, SEXP ids) {
+    if (TYPEOF(config) != INTSXP || XLENGTH(config) != 6 ||
+        TYPEOF(data) != INTSXP || XLENGTH(data) != INTEGER(config)[0] ||
+        TYPEOF(ids) != INTSXP || XLENGTH(data) != XLENGTH(ids) ||
+        TYPEOF(dims) != INTSXP || XLENGTH(dims) != 2LL * INTEGER(config)[1] ||
+        XLENGTH(data) < 2 || XLENGTH(data) > 64)
+        Rf_error("Invalid linked buffers");
+    SEXP out = PROTECT(Rf_allocVector(LGLSXP, XLENGTH(data)));
+    int32_t status = -1;
+    ts_linked_v1(INTEGER(config), INTEGER(dims), INTEGER(data), INTEGER(ids),
+                 LOGICAL(out), &status);
+    UNPROTECT(1);
+    return status ? Rf_ScalarInteger(status) : out;
+}
+
 static const R_CallMethodDef calls[] = {
+    {"ts_linked", (DL_FUNC) &ts_linked, 4},
     {"ts_bounds", (DL_FUNC) &ts_bounds, 3},
     {"ts_mask", (DL_FUNC) &ts_mask, 2},
     {NULL, NULL, 0}

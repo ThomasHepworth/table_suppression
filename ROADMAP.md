@@ -28,9 +28,13 @@
 
 ## 0.4 · Protect related tables together
 
-- [ ] Start with small count grids and explicit shared cell identifiers. Check all declared equations together. Withhold the collection if evidence is insufficient. Test that totals of 5 for A+B+C and 3 for B+C expose A even if every cell is hidden.
+- [x] Start with small count grids and explicit shared cell identifiers. Check all declared equations together. Withhold the collection if evidence is insufficient. Test that totals of 5 for A+B+C and 3 for B+C expose A even if every cell is hidden.
 - [ ] Validate the joint ranking and replay independently. Later consider hierarchies, overlapping subtotals, historical releases and scale. Each needs explicit public constraints.
 
 ## 1.0 · Independent review
 
 Require external statistical disclosure review, documented assumptions and residual risks, compatibility tests on real publication workflows, a stable API and a migration policy. Never claim protection against information the engine has not been told about.
+
+## Current evidence
+
+The [40 matched cases](benchmarks/README.md) track changes independently of the full workload. The current engine verifies one additional 33 × 14 grid and leaves 16 of 2,000 workforce grids inconclusive. The [small linked prototype](docs/linked.md) counts each printed gap and charges its value on each appearance. The independent observer covers small overlapping rows. Broader linked releases, independent external review and registry setup remain open.

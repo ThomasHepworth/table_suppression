@@ -114,3 +114,5 @@ The private result lists one-based positions, exposed sensitive values by positi
 | limit | Selection was inconclusive. Withhold. |
 
 An invalid shape or changed value raises an error. Joint arithmetic audits with more than 2,048 gaps or more than four million gap–vertex pairs raise `SearchLimitReached` without partial output. Do not infer another publisher’s original counts from this tool.
+
+See [experimental linked tables](docs/linked.md) to evaluate a collection with explicitly shared counts.
