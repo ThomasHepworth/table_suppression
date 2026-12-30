@@ -6,6 +6,16 @@ Use this feature for method evaluation. The first stable release target covers i
 
 Suppose a workforce breakdown for A, B and C shows a total of 5. Another table for the same period covers B and C and shows 3. Even if all five cells are hidden, the difference reveals 2 people in A. Suppressing either table on its own cannot catch that. The joint call refuses to return either table.
 
+Checking every pair can still miss a disclosure. Imagine three tables with two categories each.
+
+| Table | Published row total |
+|---|---:|
+| A + B | 4 |
+| B + C | 4 |
+| C + A | 4 |
+
+Any two totals are consistent with several answers. Add all three and each category appears twice, so A + B + C is 6. Subtract any one row and the missing category must be 2. The engine withholds all three tables. The [native tests](../tests/linked.rs) check the pairs and the full collection.
+
 ## Describe the links
 
 Give each underlying count a positive integer ID. Use the same ID whenever that exact count appears in another table. Different cells with equal values need different IDs. Supply one ID grid for each table in the same order, without totals. Each ID may appear only once per table. The engine checks the dimensions and shared values. It cannot detect a missing or mislabelled link.
@@ -31,7 +41,9 @@ tables <- list(row_grid(c(1, 6, 4)), row_grid(c(1, 6, 7)))
 links <- list(row_grid(1:3), row_grid(c(1, 2, 4)))
 policy <- suppression_policy(known_totals = "row", add_totals = "row")
 public <- suppress_linked(tables, links, policy = policy)
-stopifnot(all(public[[1]][1, c(2, 4)] == c(6, 11)),
+stopifnot(all(is.na(public[[1]][1, c(1, 3)])),
+          all(is.na(public[[2]][1, c(1, 3)])),
+          all(public[[1]][1, c(2, 4)] == c(6, 11)),
           all(public[[2]][1, c(2, 4)] == c(6, 14)))
 ```
 
