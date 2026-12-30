@@ -1849,6 +1849,9 @@ polars = [
 ]
 
 [package.dev-dependencies]
+ci = [
+    { name = "pyyaml" },
+]
 dev = [
     { name = "coverage", version = "7.16.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "coverage", version = "7.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
@@ -1877,6 +1880,7 @@ requires-dist = [
 provides-extras = ["pandas", "polars", "duckdb"]
 
 [package.metadata.requires-dev]
+ci = [{ name = "pyyaml", specifier = ">=6" }]
 dev = [
     { name = "coverage", specifier = ">=7.6" },
     { name = "pytest", specifier = ">=8" },

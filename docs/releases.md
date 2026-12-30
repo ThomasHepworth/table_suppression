@@ -14,7 +14,7 @@
 | README, linked examples or frozen comparison inputs | Both interfaces and the shared cases |
 | Other Markdown documentation | Routing checks and the documentation build |
 
-CI compiles the Rust engine separately for the Python and R source tests. The installed interfaces call the same Rust entry point. CI uses the locked Python development group in `pyproject.toml` and asks pak to resolve R dependencies from `DESCRIPTION`. Use `uv lock` after changing Python requirements and commit the resulting `uv.lock`.
+CI compiles the Rust engine separately for the Python and R source tests. The installed interfaces call the same Rust entry point. The Python tests and builds use `uv.lock`. Run `uv lock` after changing Python requirements and commit the resulting lockfile. The R tests use the packages in `DESCRIPTION` and a dated CRAN snapshot.
 
 The slower tests have separate steps. Each runs when its suite is selected. The Python job also reports branch coverage and compares the 40 synthetic cases in the job summary.
 
@@ -70,24 +70,35 @@ The Release workflow shows the matching notes in the version job summary. If onl
 
 Publishing the release starts the workflow. A tag push or draft alone does not publish packages. A failed build leaves the GitHub release visible. Inspect the failed job before retrying. If assets have already been uploaded, check them before removing or replacing anything.
 
-## Enable PyPI when ready
+## Set up PyPI
 
-Publish only the five tested wheels to PyPI. Keep both source archives on GitHub Releases. This prevents pip from trying to compile Rust when a compatible wheel is unavailable. Test a clean install with `python -m pip install tablesuppress` after publication and update the development install links in the README and both API guides.
+The [Release workflow](../.github/workflows/release.yml) uses [Trusted Publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/). GitHub issues a short-lived identity token to the publish job. You do not need a PyPI API token or a GitHub secret.
 
-Publishing is off by default. The publish job uses [Trusted Publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) with short-lived credentials and only runs on stable releases after GitHub assets are attached.
+### Register the publisher
 
-1. Create a GitHub environment named `pypi`. Restrict deployments to release tags and add a reviewer if appropriate.
-2. Configure a [pending publisher](https://pypi.org/manage/account/publishing/) for the first upload or use the existing project's publishing settings. Use these exact values.
+In [GitHub environments](https://github.com/ThomasHepworth/table_suppression/settings/environments), create `pypi`. Under **Deployment branches and tags**, choose **Selected branches and tags** and add a **Tag** rule for `v*`. You can also require a reviewer.
 
-| Field | Value |
+For the first upload, sign in to PyPI and [add a pending publisher](https://pypi.org/manage/account/publishing/). Choose **GitHub**. If you already own the project on PyPI, add the publisher in the project's **Publishing** settings instead.
+
+| PyPI field | Enter |
 |---|---|
-| PyPI project | `tablesuppress` |
-| GitHub owner | `ThomasHepworth` |
-| Repository | `table_suppression` |
-| Workflow filename | `release.yml` |
-| Environment | `pypi` |
+| PyPI project name | `tablesuppress` |
+| Owner | `ThomasHepworth` |
+| Repository name | `table_suppression` |
+| Workflow name | `release.yml` |
+| Environment name | `pypi` |
 
-3. Under **Settings → Secrets and variables → Actions → Variables**, add the repository variable `PYPI_PUBLISH` with value `true`. No stored PyPI token is needed. Set the variable to `false` to disable publication again.
+Use the filename alone for **Workflow name**. GitHub displays the workflow as **Release**. A pending publisher creates the project on the first successful upload. It does not reserve the name.
+
+### Enable uploads
+
+Run **Actions → Release → Run workflow** to check the builds. This dry run skips publication and cannot test PyPI authentication.
+
+When ready, add `PYPI_PUBLISH` with the value `true` under [GitHub Actions repository variables](https://github.com/ThomasHepworth/table_suppression/settings/variables/actions). The job checks this **repository variable** before entering the environment. Delete the variable or set it to `false` to disable uploads.
+
+[Publish a stable GitHub release](#publish-a-github-release) with matching Python and R versions. A prerelease only uploads assets to GitHub. On a stable release, once the assets are attached, `uv` checks PyPI for existing files and uploads the five tested wheels. The source archives stay on GitHub so pip cannot fall back to compiling Rust.
+
+Check the first release in a clean environment with `python -m pip install tablesuppress`. Then update the development install links in the README and both API guides.
 
 ## Prepare CRAN
 
@@ -104,6 +115,13 @@ On 30 December 2026, `R CMD check --as-cran` reported **no errors, no warnings a
 - **Incoming feasibility.** Use the stable version and a monitored email address. Check that the optional Polars package is still available from the R-universe URL in `Additional_repositories`. If the note remains, explain this optional backend in the submission comments.
 - **Top-level files.** The `engine/` directory contains the Rust source shared with Python. R needs these files to compile the package. Include that explanation in the submission comments if the note remains.
 
-### Update the R test environment
+## Update CI dependencies
 
-The Linux CI job pins the R series and uses a matching [R-universe binary repository](https://docs.r-universe.dev/install/binaries.html) for Polars. When updating R, check which Linux binaries R-universe supplies and update both fields in [CI](../.github/workflows/ci.yml) together. The release builds use the current R release on each platform.
+Use full commit SHAs for external actions, including those inside local composite actions. Check upstream composite actions for floating references before updating. Local workflows and actions use the commit being tested. The runner labels select an OS version. GitHub still updates the base images and system utilities.
+
+- Change Python and uv in [setup-python](../.github/actions/setup-python/action.yml). Match uv in the isolated PyPI job, which runs without a checkout. Update the two wheel test versions in [Package builds](../.github/workflows/build.yml).
+- Update the Rust toolchain in [setup-rust.sh](../.github/scripts/setup-rust.sh). This pin applies to CI builds only.
+- Set the same R version in [CI](../.github/workflows/ci.yml) and Package builds. Update the CRAN snapshot in [install-r.R](../.github/scripts/install-r.R) and the matching Linux Polars archive and SHA-256 from [R-universe](https://rpolars.r-universe.dev/bin/linux/resolute-x86_64/4.6/src/contrib/PACKAGES) together.
+- Review the GitHub CLI release checksum and workforce workbook checksum before changing either download.
+
+Run `uv run --locked --only-group ci python -m unittest discover -s .github/scripts` to check workflow references, release settings and test selection.

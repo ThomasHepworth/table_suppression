@@ -29,9 +29,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: python3 -m unittest discover -s .github/scripts
+      - uses: ./.github/actions/setup-python
+      - run: uv run --locked --only-group ci python -m unittest discover -s .github/scripts
       - id: plan
-        run: python3 .github/scripts/changes.py
+        run: uv run --no-sync python .github/scripts/changes.py
 
   rust:
     needs: changes
@@ -42,6 +43,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - run: bash .github/scripts/setup-rust.sh
       - run: rustfmt --edition 2021 --check engine/lib.rs
       - run: rustc --edition 2021 -O -D warnings --test engine/lib.rs -o engine_tests
       - run: ./engine_tests
@@ -57,12 +59,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
+      - uses: ./.github/actions/setup-python
         with:
-          version: '0.13.15'
-          python-version: '3.12'
-          enable-cache: true
-      - run: uv sync --locked --all-extras --no-editable
+          cache: 'true'
+      - run: bash .github/scripts/setup-rust.sh
+      - name: Install test and build dependencies from uv.lock
+        run: |
+          uv sync --locked --only-group release
+          uv sync --locked --group release --all-extras --no-build-isolation --no-editable
       - run: uv run --no-sync ruff check . .github/scripts
       - run: uv run --no-sync coverage run -m pytest -m "not expensive"
       - name: Expensive Python tests (format conversions and linked observer)
@@ -83,39 +87,34 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup-python
+      - run: bash .github/scripts/setup-rust.sh
       - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
-          # Match the R series in R-universe's Linux binary repository.
-          # Compiling Polars from source dominates a cold dependency install.
-          r-version: '4.6'
+          r-version: '4.6.2'
           use-public-rspm: true
-          extra-repositories: https://rpolars.r-universe.dev/bin/linux/resolute-x86_64/4.6
-      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
-        with:
-          extra-packages: any::lintr
-          dependencies: '"all"'
-      - name: Check optional packages and lint R
+      - name: Install R test packages from the snapshot and verified Polars binary
+        env:
+          POLARS_ARCHIVE: ${{ runner.temp }}/polars_2.2.0.9000.tar.gz
+          POLARS_SHA256: 6ed370727fa15645e8f7f9fe400b3f3d2a99037e3ba9302f1c31139d0e792453
         run: |
-          Rscript -e 'stopifnot(all(vapply(c("jsonlite","polars","duckplyr","bit64"), requireNamespace, logical(1), quietly = TRUE)))'
-          Rscript .github/scripts/lint.R
+          curl -fsSL --retry 3 "https://cdn.r-universe.dev/$POLARS_SHA256" -o "$POLARS_ARCHIVE"
+          echo "$POLARS_SHA256  $POLARS_ARCHIVE" | sha256sum -c -
+          Rscript .github/scripts/install-r.R
+      - run: Rscript .github/scripts/lint.R
       - name: Build, check and test the R source package
         run: |
           R CMD build --no-manual .
           R CMD check --no-manual tablesuppress_*.tar.gz
           grep -qx 'Status: OK' tablesuppress.Rcheck/00check.log
-          R_LIBS="$PWD/tablesuppress.Rcheck" python3 .github/scripts/readme.py r
-      - if: needs.changes.outputs.parity == 'true'
-        uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
-        with:
-          version: '0.13.15'
-          python-version: '3.12'
-          enable-cache: false
+          R_LIBS="$PWD/tablesuppress.Rcheck" uv run --no-project --isolated python .github/scripts/readme.py r
       - name: Compare the installed Python and R packages
         if: needs.changes.outputs.parity == 'true'
         env:
           R_LIBS: ${{ github.workspace }}/tablesuppress.Rcheck
         run: |
-          uv sync --locked --no-dev --no-editable
+          uv sync --locked --only-group release
+          uv sync --locked --no-dev --group release --no-build-isolation --no-editable
           uv run --no-sync python tools/check_bindings.py
       - name: Expensive workforce comparison
         if: github.event_name == 'workflow_dispatch' && inputs.workforce
@@ -124,4 +123,5 @@ jobs:
         run: |
           curl --fail --location --retry 3 -o "$RUNNER_TEMP/workforce.ods" \
             https://assets.publishing.service.gov.uk/media/699d794d07d7bff3604d6be2/hmpps-workforce-statistics-tables-dec-2025_final_file.ods
+          echo "ecf81eef5f7d9d1620f775cf3ebb1852b9a04988ed4d06f0116cfa3f8f4d6b4f  $RUNNER_TEMP/workforce.ods" | sha256sum -c -
           uv run --no-sync python tools/check_bindings.py --workforce "$RUNNER_TEMP/workforce.ods" --batches 100

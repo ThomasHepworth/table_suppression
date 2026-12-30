@@ -28,6 +28,7 @@ Repository = "https://github.com/ThomasHepworth/table_suppression"
 where = ["src"]
 
 [dependency-groups]
+ci = ["pyyaml>=6"]
 dev = [
     "ruff>=0.11",
     "pytest>=8",
